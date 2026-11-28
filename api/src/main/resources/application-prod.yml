@@ -1,0 +1,3 @@
+# Production profile. Docker Compose activates it when SPRING_PROFILES_ACTIVE is not set.
+# It changes nothing today: it is the place for future production-only settings.
+# Runs outside Docker keep the dev profile set in application.yml.
