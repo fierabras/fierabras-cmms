@@ -105,14 +105,16 @@ const DemoCleaningAlert = () => {
   return null;
 };
 
-// P-31: when a request fails because the session ended, say so once and go back to the login
+// P-31: when a request fails because the session ended, say so once and go back to the login. Without an open
+// session (login, public pages) a stale token sent by a shared call changes nothing, as before
 const SessionExpiredNotice = () => {
-  const { logout } = useAuth();
+  const { isAuthenticated, logout } = useAuth();
   const { showSnackBar } = useContext(CustomSnackBarContext);
   const { t } = useTranslation();
 
   useEffect(() => {
     setSessionExpiredHandler(() => {
+      if (!isAuthenticated) return;
       logout();
       showSnackBar(t('session_expired'), 'error');
     });
