@@ -2105,7 +2105,8 @@ const locale = {
   import_row_rejected_new: 'Row {{row}}: {{reason}}',
   entity_type_WORKFLOW: 'Workflow',
   error_boundary_message: 'Something went wrong',
-  reload: 'Reload'
+  reload: 'Reload',
+  session_expired: 'Your session expired'
 };
 
 export default locale;

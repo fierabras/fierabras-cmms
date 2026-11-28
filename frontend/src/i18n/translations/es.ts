@@ -2239,7 +2239,8 @@ const esJSON = {
   import_row_rejected_new: 'Fila {{row}}: {{reason}}',
   entity_type_WORKFLOW: 'Flujo de trabajo',
   error_boundary_message: 'Algo salió mal',
-  reload: 'Recargar'
+  reload: 'Recargar',
+  session_expired: 'Tu sesión expiró'
 };
 
 export default esJSON;

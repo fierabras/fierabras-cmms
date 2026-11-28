@@ -12,7 +12,11 @@ import { Alert, CssBaseline } from '@mui/material';
 import ThemeProvider from './theme/ThemeProvider';
 import AppInit from './components/AppInit';
 import ErrorBoundary from './components/ErrorBoundary';
-import { CustomSnackBarProvider } from './contexts/CustomSnackBarContext';
+import { setSessionExpiredHandler } from './utils/api';
+import {
+  CustomSnackBarContext,
+  CustomSnackBarProvider
+} from './contexts/CustomSnackBarContext';
 import ReactGA from 'react-ga4';
 import {
   customLogoPaths,
@@ -23,7 +27,7 @@ import {
   PADDLE_SECRET_TOKEN,
   paddleEnvironment
 } from './config';
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { CompanySettingsProvider } from './contexts/CompanySettingsContext';
 import { getLicenseValidity } from './slices/license';
 import { useDispatch, useSelector } from './store';
@@ -98,6 +102,21 @@ const DemoCleaningAlert = () => {
         {t('You can delete demo data from General Settings')}
       </Alert>
     );
+  return null;
+};
+
+// P-31: when a request fails because the session ended, say so once and go back to the login
+const SessionExpiredNotice = () => {
+  const { logout } = useAuth();
+  const { showSnackBar } = useContext(CustomSnackBarContext);
+  const { t } = useTranslation();
+
+  useEffect(() => {
+    setSessionExpiredHandler(() => {
+      logout();
+      showSnackBar(t('session_expired'), 'error');
+    });
+  });
   return null;
 };
 
@@ -213,6 +232,7 @@ function App() {
             <CustomSnackBarProvider>
               <CompanySettingsProvider>
                 <CssBaseline />
+                <SessionExpiredNotice />
                 <ErrorBoundary>
                   {isInitialized ? content : <AppInit />}
                 </ErrorBoundary>
