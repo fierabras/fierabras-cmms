@@ -11,6 +11,7 @@ import useAuth from 'src/hooks/useAuth';
 import { Alert, CssBaseline } from '@mui/material';
 import ThemeProvider from './theme/ThemeProvider';
 import AppInit from './components/AppInit';
+import ErrorBoundary from './components/ErrorBoundary';
 import { CustomSnackBarProvider } from './contexts/CustomSnackBarContext';
 import ReactGA from 'react-ga4';
 import {
@@ -212,7 +213,9 @@ function App() {
             <CustomSnackBarProvider>
               <CompanySettingsProvider>
                 <CssBaseline />
-                {isInitialized ? content : <AppInit />}
+                <ErrorBoundary>
+                  {isInitialized ? content : <AppInit />}
+                </ErrorBoundary>
                 {user && company?.demo && <DemoAlert />}
                 <DemoCleaningAlert />
                 <MobileAppDownloadDialog

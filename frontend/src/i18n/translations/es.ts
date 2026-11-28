@@ -2237,7 +2237,9 @@ const esJSON = {
   demo_data_delete_success: 'Los datos de demostración se eliminaron',
   demo_data_delete_failure: 'No se pudieron eliminar los datos de demostración',
   import_row_rejected_new: 'Fila {{row}}: {{reason}}',
-  entity_type_WORKFLOW: 'Flujo de trabajo'
+  entity_type_WORKFLOW: 'Flujo de trabajo',
+  error_boundary_message: 'Algo salió mal',
+  reload: 'Recargar'
 };
 
 export default esJSON;
