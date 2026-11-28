@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Stomp } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
+import { v4 as uuidv4 } from 'uuid';
 import { apiUrl } from 'src/config';
 import api from 'src/utils/api';
 
@@ -59,7 +60,7 @@ export const useImport = (): UseImportReturn => {
         }
 
         // Generate UUID client-side
-        const uuid = crypto.randomUUID();
+        const uuid = uuidv4();
 
         // Subscribe to WebSocket topic before making request
         const subscription = stompClient.subscribe(
