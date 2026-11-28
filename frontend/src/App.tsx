@@ -11,7 +11,12 @@ import useAuth from 'src/hooks/useAuth';
 import { Alert, CssBaseline } from '@mui/material';
 import ThemeProvider from './theme/ThemeProvider';
 import AppInit from './components/AppInit';
-import { CustomSnackBarProvider } from './contexts/CustomSnackBarContext';
+import ErrorBoundary from './components/ErrorBoundary';
+import { setSessionExpiredHandler } from './utils/api';
+import {
+  CustomSnackBarContext,
+  CustomSnackBarProvider
+} from './contexts/CustomSnackBarContext';
 import ReactGA from 'react-ga4';
 import {
   customLogoPaths,
@@ -22,7 +27,7 @@ import {
   PADDLE_SECRET_TOKEN,
   paddleEnvironment
 } from './config';
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { CompanySettingsProvider } from './contexts/CompanySettingsContext';
 import { getLicenseValidity } from './slices/license';
 import { useDispatch, useSelector } from './store';
@@ -97,6 +102,23 @@ const DemoCleaningAlert = () => {
         {t('You can delete demo data from General Settings')}
       </Alert>
     );
+  return null;
+};
+
+// P-31: when a request fails because the session ended, say so once and go back to the login. Without an open
+// session (login, public pages) a stale token sent by a shared call changes nothing, as before
+const SessionExpiredNotice = () => {
+  const { isAuthenticated, logout } = useAuth();
+  const { showSnackBar } = useContext(CustomSnackBarContext);
+  const { t } = useTranslation();
+
+  useEffect(() => {
+    setSessionExpiredHandler(() => {
+      if (!isAuthenticated) return;
+      logout();
+      showSnackBar(t('session_expired'), 'error');
+    });
+  });
   return null;
 };
 
@@ -212,7 +234,10 @@ function App() {
             <CustomSnackBarProvider>
               <CompanySettingsProvider>
                 <CssBaseline />
-                {isInitialized ? content : <AppInit />}
+                <SessionExpiredNotice />
+                <ErrorBoundary>
+                  {isInitialized ? content : <AppInit />}
+                </ErrorBoundary>
                 {user && company?.demo && <DemoAlert />}
                 <DemoCleaningAlert />
                 <MobileAppDownloadDialog

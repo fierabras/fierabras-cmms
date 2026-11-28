@@ -157,6 +157,8 @@ function HeaderNotifications() {
       if (!stompClient) {
         const socket = new SockJS(`${apiUrl}ws`);
         const client = Stomp.over(socket);
+        // P-31: the default debug prints every frame, the session token included, to the console
+        client.debug = () => {};
         client.connect({ token: localStorage.getItem('accessToken') }, function(frame) {
           const subscription = client.subscribe(
             `/notifications/${user.id}`,

@@ -2103,7 +2103,10 @@ const locale = {
   demo_data_delete_success: 'Demo data deleted successfully',
   demo_data_delete_failure: "The demo data couldn't be deleted",
   import_row_rejected_new: 'Row {{row}}: {{reason}}',
-  entity_type_WORKFLOW: 'Workflow'
+  entity_type_WORKFLOW: 'Workflow',
+  error_boundary_message: 'Something went wrong',
+  reload: 'Reload',
+  session_expired: 'Your session expired'
 };
 
 export default locale;
