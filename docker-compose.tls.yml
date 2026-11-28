@@ -1,0 +1,13 @@
+# Optional HTTPS on an internal network, with a self-signed certificate in ./certs.
+# See "dev-docs/Set up TLS.md". Use it together with docker-compose.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.tls.yml up -d
+# or set COMPOSE_FILE=docker-compose.yml:docker-compose.tls.yml in .env. Without one of
+# them, "docker compose up -d" goes back to plain HTTP.
+services:
+  nginx:
+    volumes:
+      - ./nginx-tls.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./certs:/etc/nginx/certs:ro
+    ports:
+      - "80:80"
+      - "443:443"

@@ -124,3 +124,41 @@ Then uncomment the `server` block at the bottom of `nginx.conf` and set
 `server_name` to your domain.
 
 For automatic renewal, add a certbot container or cron job.
+
+---
+
+## Internal network with a self-signed certificate
+
+For a server that is not published on the Internet: no public domain and no certificate authority are needed. The
+existing nginx container terminates TLS; HTTP redirects to HTTPS.
+
+1. Choose **one** official address for the system (the host name is recommended) and have everybody use it. The links
+   in emails and attachments depend on it. From any other address (for example, the IP address), the live
+   notifications, the exports and the imports do not work.
+2. On the server, from the folder that holds `docker-compose.yml`, create the certificate with the host name and the
+   IP address. It needs `openssl`, and it is valid for 825 days:
+   ```bash
+   bash scripts/tls/generate-self-signed-cert.sh cmms-server 192.168.1.10
+   ```
+   It writes `certs/cmms.crt` and `certs/cmms.key`. Git ignores `certs/`; the key never leaves the server.
+3. In `.env`, set the official address (lowercase, no port, no final slash) and turn TLS on:
+   ```
+   PUBLIC_SERVER_URL=https://cmms-server
+   COMPOSE_FILE=docker-compose.yml:docker-compose.tls.yml
+   ```
+   Without the `COMPOSE_FILE` line, a plain `docker compose up -d` goes back to HTTP without any warning. The ports 80
+   and 443 of the server must be free.
+4. Start: `docker compose up -d`.
+5. Install `certs/cmms.crt` (only the `.crt`) as a trusted root on each client computer. On Windows, for the current
+   user (not yet tested with a browser on a client computer):
+   ```
+   certutil -user -addstore Root cmms.crt
+   ```
+
+To renew it, or if the server changes its name or IP address: move the old files out of `certs/`, repeat step 2, run
+`docker compose restart nginx` and install the new certificate on the clients. If the name changed, update
+`PUBLIC_SERVER_URL` and run `docker compose up -d`.
+
+To go back to HTTP: remove the `COMPOSE_FILE` line, set `PUBLIC_SERVER_URL` to its HTTP value (with the port 3000) and
+run `docker compose up -d`. Over plain HTTP, the exports and the imports only work through `localhost`: the browser
+offers `crypto.randomUUID` only on HTTPS or `localhost`.

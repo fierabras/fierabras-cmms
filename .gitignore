@@ -16,3 +16,4 @@ docker-compose-minio.yml
 /.serena/
 /Claude outputs/
 /AGENTS.md
+certs/
