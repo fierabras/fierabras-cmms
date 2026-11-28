@@ -996,6 +996,7 @@ class AssetLocationMeterDeletionIntegrationTest extends AbstractIntegrationTest 
             User technician = data.o1().technician();
             jdbc.update("INSERT INTO work_order_meter_trigger_assigned_to (work_order_meter_trigger_id, "
                     + "assigned_to_id) VALUES (?, ?)", trigger.getId(), technician.getId());
+            List<Map<String, Object>> technicianBefore = row("own_user", technician.getId());
 
             assertDeleted(call(delete("/work-order-meter-triggers/" + trigger.getId()), data.o1().admin()));
             assertAll(
@@ -1003,6 +1004,8 @@ class AssetLocationMeterDeletionIntegrationTest extends AbstractIntegrationTest 
                     () -> assertEquals(0, count("SELECT count(*) FROM work_order_meter_trigger_assigned_to "
                             + "WHERE work_order_meter_trigger_id = ?", trigger.getId())),
                     () -> assertEquals(1, rows("own_user", technician.getId())),
+                    // P-40 (H2-01): the fields of the assigned user, not only its presence
+                    () -> assertEquals(technicianBefore, row("own_user", technician.getId())),
                     () -> assertEquals(1, rows("meter", meter.getId())),
                     () -> assertEquals(List.of("DELETE WORK_ORDER_METER_TRIGGER - " + trigger.getName()
                             + " {\"work_order_meter_trigger_assigned_to\": 1} 0"), audit(data)));
