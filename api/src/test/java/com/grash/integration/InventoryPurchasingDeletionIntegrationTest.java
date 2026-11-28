@@ -769,11 +769,14 @@ class InventoryPurchasingDeletionIntegrationTest extends AbstractIntegrationTest
             jdbc.update("UPDATE purchase_order SET category_id = ? WHERE id = ?", kp1.getId(),
                     purchaseOrder.getId());
             String before = row("purchase_order", purchaseOrder.getId());
+            String categoryBefore = row("purchase_order_category", kp1.getId());
 
             Response response = deleteCategory(kp1, data.o1().admin());
 
             assertConflict(response, "PURCHASE_ORDER_CATEGORY_IN_USE", "PURCHASE_ORDER");
             assertEquals(1, rows("purchase_order_category", kp1.getId()));
+            // P-40 (H2-01): the fields of the category, not only its presence
+            assertEquals(categoryBefore, row("purchase_order_category", kp1.getId()));
             assertEquals(before, row("purchase_order", purchaseOrder.getId()));
             assertEquals(0, auditRecords(data));
         }
