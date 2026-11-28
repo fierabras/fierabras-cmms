@@ -262,6 +262,7 @@ class WorkOrderLifecycleIntegrationTest extends AbstractIntegrationTest {
             Map<String, Object> before = snapshot(f.id(), f.part());
             before.remove("work_order");
             before.remove("revisions");
+            Map<String, Object> requestBefore = jdbc.queryForMap("SELECT * FROM request WHERE id = ?", request);
 
             ObjectNode shown = workOrders.shown(f.id(), ta);
             shown.put("archived", true);
@@ -276,6 +277,12 @@ class WorkOrderLifecycleIntegrationTest extends AbstractIntegrationTest {
             assertEquals(before, after);
             assertEquals(f.id(), jdbc.queryForObject("SELECT work_order_id FROM request WHERE id = ?", Long.class,
                     request));
+            // P-40 (H2-01): the whole origin request and the link back from the work order
+            assertAll(
+                    () -> assertEquals(requestBefore, jdbc.queryForMap("SELECT * FROM request WHERE id = ?", request),
+                            "origin request unchanged"),
+                    () -> assertEquals(request, jdbc.queryForObject("SELECT parent_request_id FROM work_order "
+                            + "WHERE id = ?", Long.class, f.id()), "the work order keeps its origin request"));
             List<Map<String, Object>> audit = audit(data);
             assertEquals(1, audit.size(), audit.toString());
             assertEquals("RETIRE", audit.get(0).get("action"));
