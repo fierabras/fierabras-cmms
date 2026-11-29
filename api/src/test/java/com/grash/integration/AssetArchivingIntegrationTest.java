@@ -947,6 +947,7 @@ class AssetArchivingIntegrationTest extends AbstractIntegrationTest {
             Company company = data.o1().company();
             Asset x8 = archivedAsset(company);
             WorkOrder w6 = records.workOrder(company, x8, Status.COMPLETE, false);
+            jdbc.update("UPDATE work_order SET custom_id = 'WO000006' WHERE id = ?", w6.getId());
             User admin = data.o1().admin();
 
             Response detail = call(get("/assets/" + x8.getId()), admin);
@@ -979,8 +980,8 @@ class AssetArchivingIntegrationTest extends AbstractIntegrationTest {
                     () -> assertTrue(history.contains(w6.getId())),
                     () -> assertTrue(assets.lines().anyMatch(line -> line.startsWith(x8.getId() + ",")
                             && line.contains("," + archivedText + ",")), assets),
-                    () -> assertTrue(workOrderRows.stream().anyMatch(row -> row.get(0).equals(
-                            String.valueOf(w6.getId()))), workOrderRows.toString()));
+                    () -> assertTrue(workOrderRows.stream().anyMatch(row -> "WO000006".equals(row.get(0))),
+                            workOrderRows.toString()));
         }
     }
 
