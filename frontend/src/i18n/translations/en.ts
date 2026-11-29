@@ -841,6 +841,8 @@ const locale = {
   users: 'Users',
   paid: 'Paid',
   free: 'Free',
+  role_type_default: 'Default',
+  role_type_custom: 'Custom',
   role_create_success: 'The Role has been created successfully',
   role_create_failure: "The Role couldn't be created",
   roles_management: 'Roles Management',

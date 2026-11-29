@@ -20,7 +20,8 @@ import { useTranslation } from 'react-i18next';
 import {
   PermissionEntity,
   PermissionRoot,
-  Role
+  Role,
+  RoleCode
 } from '../../../../models/owns/role';
 import CloseIcon from '@mui/icons-material/Close';
 import {
@@ -37,7 +38,8 @@ import {
   GridActionsCellItem,
   GridRenderCellParams,
   GridRowParams,
-  GridToolbar
+  GridToolbar,
+  GridValueGetterParams
 } from '@mui/x-data-grid';
 import CustomDatagrid from '../../components/CustomDatagrid';
 import { GridEnrichedColDef } from '@mui/x-data-grid/models/colDef/gridColDef';
@@ -286,22 +288,30 @@ function Roles() {
       width: 150
     },
     {
-      field: 'paid',
+      field: 'code',
       headerName: t('type'),
       description: t('type'),
       width: 150,
-      renderCell: (params: GridRenderCellParams<string>) => (
+      // Text as the cell value, so that filter and export work with it
+      valueGetter: (params: GridValueGetterParams<RoleCode, Role>) =>
+        params.row.code === 'USER_CREATED'
+          ? t('role_type_custom')
+          : t('role_type_default'),
+      renderCell: (params: GridRenderCellParams<string, Role>) => (
         <LabelWrapper
           sx={{
-            background: params.value
-              ? `${theme.colors.info.main}`
-              : `${theme.colors.success.main}`,
+            background:
+              params.row.code === 'USER_CREATED'
+                ? `${theme.colors.success.main}`
+                : `${theme.colors.info.main}`,
             color: `${theme.palette.getContrastText(
-              params.value ? theme.colors.info.dark : theme.colors.success.dark
+              params.row.code === 'USER_CREATED'
+                ? theme.colors.success.dark
+                : theme.colors.info.dark
             )}`
           }}
         >
-          {params.value ? t('paid') : t('free')}
+          {params.value}
         </LabelWrapper>
       )
     },
