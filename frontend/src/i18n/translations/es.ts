@@ -885,6 +885,8 @@ const esJSON = {
   users: 'Usuarios',
   paid: 'Pago',
   free: 'Gratis',
+  role_type_default: 'Predeterminado',
+  role_type_custom: 'Personalizado',
   role_create_success: 'El rol ha sido creado exitosamente',
   role_create_failure: 'El rol no pudo ser creado',
   roles_management: 'Gestión de roles',
