@@ -891,8 +891,10 @@ function Locations() {
                   files: imageAndFiles.files
                 };
 
-                await dispatch(
-                  editLocation(currentLocation.id, formattedValues)
+                setCurrentLocation(
+                  await dispatch(
+                    editLocation(currentLocation.id, formattedValues)
+                  )
                 );
                 await onEditSuccess();
               } catch (err) {
