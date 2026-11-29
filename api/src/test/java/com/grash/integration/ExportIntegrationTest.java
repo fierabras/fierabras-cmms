@@ -18,6 +18,7 @@ import com.grash.utils.XlsxTestUtils;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.criteria.JoinType;
 import org.dhatim.fastexcel.reader.Cell;
+import org.dhatim.fastexcel.reader.CellType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -96,6 +97,8 @@ class ExportIntegrationTest extends AbstractIntegrationTest {
     @Autowired
     private EntityManager em;
 
+    private int workOrderFolios;
+
     // ---------------------------------------------------------------- fixture helpers
 
     private Company newCompany(String name) {
@@ -142,6 +145,7 @@ class ExportIntegrationTest extends AbstractIntegrationTest {
 
     private WorkOrder newWorkOrder(Company company, String title) {
         WorkOrder workOrder = new WorkOrder();
+        workOrder.setCustomId(String.format("WOX%06d", ++workOrderFolios));
         workOrder.setTitle(title);
         workOrder.setStatus(Status.OPEN);
         workOrder.setPriority(Priority.NONE);
@@ -243,9 +247,17 @@ class ExportIntegrationTest extends AbstractIntegrationTest {
         }
     }
 
+    /**
+     * The work orders of the file, found by the folio of its first column.
+     */
     private List<Long> exportedIds(byte[] bytes) {
-        List<List<String>> rows = XlsxTestUtils.readText(bytes, 1);
-        return rows.subList(1, rows.size()).stream().map(row -> Long.valueOf(row.get(0))).toList();
+        Map<String, Long> idsByFolio = new HashMap<>();
+        em.createQuery("SELECT w.customId, w.id FROM WorkOrder w WHERE w.customId LIKE 'WOX%'", Object[].class)
+                .getResultList().forEach(row -> idsByFolio.put((String) row[0], (Long) row[1]));
+        return exportedFolios(bytes).stream().map(folio -> {
+            assertTrue(idsByFolio.containsKey(folio), "not the folio of a work order: " + folio);
+            return idsByFolio.get(folio);
+        }).toList();
     }
 
     @Nested
@@ -468,7 +480,7 @@ class ExportIntegrationTest extends AbstractIntegrationTest {
                     new SearchCriteria()));
 
             List<List<String>> rows = XlsxTestUtils.readText(bytes, 20);
-            assertEquals(String.valueOf(idsByIndex.get(0)), rows.get(1).get(0));
+            assertEquals("WOX000001", rows.get(1).get(0));
             assertEquals("01/02/26", rows.get(1).get(5), "due date in MM/dd/yy, Pacific/Kiritimati");
         }
 
@@ -488,14 +500,16 @@ class ExportIntegrationTest extends AbstractIntegrationTest {
     @Nested
     class WorkOrderColumns {
 
-        private static final List<String> HEADER_KEYS = List.of("ID", "Title", "Status", "Priority", "Description",
-                "Due_Date", "Estimated_Duration", "Requires_Signature", "Category", "Location_Name", "Team_Name",
-                "Primary_User_Email", "Assigned_To_Emails", "Asset_Name", "Completed_By_Email", "Completed_On",
-                "Archived", "Feedback", "Customers", "Created_At");
+        private static final List<String> HEADER_KEYS = List.of("Folio", "Title", "Status", "Priority",
+                "Description", "Due_Date", "Estimated_Duration", "Requires_Signature", "Category", "Location_Name",
+                "Team_Name", "Primary_User_Email", "Assigned_To_Emails", "Asset_Name", "Completed_By_Email",
+                "Completed_On", "Archived", "Feedback", "Customers", "Created_At");
 
         @Test
         void completeAndBareWorkOrders_keepThe20ColumnsAndValues() {
             Company company = newCompany("ColumnsCo");
+            // the first header is "Folio" in Spanish and "ID" in English
+            company.getCompanySettings().getGeneralPreferences().setLanguage(Language.ES);
             Role role = newRole(company, Set.of(PermissionEntity.WORK_ORDERS), Set.of(PermissionEntity.WORK_ORDERS));
             User admin = newUser(company, role, "Zoe", "cols-admin@export.test");
             User ana = newUser(company, role, "Ana", "cols-ana@export.test");
@@ -568,9 +582,11 @@ class ExportIntegrationTest extends AbstractIntegrationTest {
             List<List<String>> text = XlsxTestUtils.readText(bytes, 20);
             assertEquals(3, rows.size());
             assertEquals(HEADER_KEYS.stream().map(key -> message(key, company)).toList(), text.get(0));
+            assertEquals("Folio", text.get(0).get(0));
 
             List<String> first = text.get(1);
-            assertEquals(Arrays.asList(String.valueOf(complete.getId()), "Revisión de bomba",
+            assertEquals(CellType.STRING, rows.get(1).get(0).getType(), "the folio is a text");
+            assertEquals(Arrays.asList(complete.getCustomId(), "Revisión de bomba",
                     message("COMPLETE", company), message("HIGH", company), "Cambiar sello", "14/01/26"),
                     first.subList(0, 6));
             assertEquals(0, new BigDecimal("2.5").compareTo((BigDecimal) rows.get(1).get(6).getValue()));
@@ -583,7 +599,7 @@ class ExportIntegrationTest extends AbstractIntegrationTest {
             assertEquals(Helper.getFormattedDate(createdAt, dateFormat, timeZone), first.get(19));
 
             List<String> second = text.get(2);
-            assertEquals(Arrays.asList(String.valueOf(bare.getId()), "Vacía", message("OPEN", company),
+            assertEquals(Arrays.asList(bare.getCustomId(), "Vacía", message("OPEN", company),
                     message("NONE", company), null, null), second.subList(0, 6));
             assertEquals(0, BigDecimal.ZERO.compareTo((BigDecimal) rows.get(2).get(6).getValue()));
             assertEquals(Arrays.asList(message("No", company), null, null, null, null, null, null, null, null,

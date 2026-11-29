@@ -51,7 +51,7 @@ public class XlsxExportService {
                 workOrderService.getSpecification(scopedCriteria), scopedCriteria.sortWithIdTiebreak());
         // D-02: the columns of the former CSV export, in the same order
         List<ExportColumn<WorkOrder>> columns = List.of(
-                new ExportColumn<>("ID", WorkOrder::getId),
+                new ExportColumn<>("Folio", WorkOrder::getCustomId),
                 new ExportColumn<>("Title", WorkOrder::getTitle),
                 new ExportColumn<>("Status", workOrder -> workOrder.getStatus() == null ? null :
                         messageSource.getMessage(workOrder.getStatus().toString(), null, locale)),
