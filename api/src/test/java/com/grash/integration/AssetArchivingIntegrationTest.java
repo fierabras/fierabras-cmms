@@ -276,12 +276,15 @@ class AssetArchivingIntegrationTest extends AbstractIntegrationTest {
         void ca024_technicianWithoutEdit_archive_403_unchanged_noRecord() {
             CommonData data = data();
             Asset asset = records.asset(data.o1().company());
+            Map<String, Object> before = rowOf("asset", asset.getId());
 
             Response response = send(patch("/assets/" + asset.getId()), "{\"archived\":true}",
                     data.o1().technician());
 
             assertEquals(403, response.status(), response.toString());
             assertFalse(archived(asset));
+            // P-40 (H2-01): every field of the asset, not only its archived flag
+            assertEquals(before, rowOf("asset", asset.getId()));
             assertEquals(List.of(), audit(data));
         }
 

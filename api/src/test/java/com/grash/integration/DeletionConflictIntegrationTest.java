@@ -28,6 +28,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -95,6 +96,10 @@ class DeletionConflictIntegrationTest extends AbstractIntegrationTest {
         return result == null ? 0 : result;
     }
 
+    private Map<String, Object> row(String table, Long id) {
+        return jdbcTemplate.queryForMap("SELECT * FROM " + table + " WHERE id = ?", id);
+    }
+
     private JsonNode json(Response response) {
         try {
             return objectMapper.readTree(response.body());
@@ -146,6 +151,9 @@ class DeletionConflictIntegrationTest extends AbstractIntegrationTest {
             WorkOrder closed = records.workOrder(o1.company(), x2, Status.COMPLETE, false);
             long assets = count("SELECT count(*) FROM asset WHERE company_id = ?", o1.company().getId());
             long workOrders = count("SELECT count(*) FROM work_order WHERE company_id = ?", o1.company().getId());
+            Map<String, Object> assetBefore = row("asset", x2.getId());
+            Map<String, Object> workOrderBefore = row("work_order", closed.getId());
+            long audit = count("SELECT count(*) FROM audit_log WHERE company_id = ?", o1.company().getId());
 
             Response response = api.call(delete("/assets/" + x2.getId()), api.login(o1.admin()));
 
@@ -162,6 +170,12 @@ class DeletionConflictIntegrationTest extends AbstractIntegrationTest {
                     () -> assertEquals(workOrders, count("SELECT count(*) FROM work_order WHERE company_id = ?",
                             o1.company().getId()), "work orders unchanged"),
                     () -> assertEquals(x2.getId(), assetOf(closed), "the work order keeps its asset"),
+                    // P-40 (H2-01): the fields of both, not only their number and the key
+                    () -> assertEquals(assetBefore, row("asset", x2.getId()), "asset fields unchanged"),
+                    () -> assertEquals(workOrderBefore, row("work_order", closed.getId()),
+                            "work order fields unchanged"),
+                    () -> assertEquals(audit, count("SELECT count(*) FROM audit_log WHERE company_id = ?",
+                            o1.company().getId()), "no audit record"),
                     () -> assertTrue(mailDouble.calls().isEmpty(), "no mail"),
                     () -> assertTrue(webhookDouble.calls().isEmpty(), "no webhook"),
                     () -> assertTrue(storageDouble.calls().isEmpty(), "no storage call"));

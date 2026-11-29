@@ -58,6 +58,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -200,6 +202,8 @@ class IndirectRoutesIntegrationTest extends AbstractIntegrationTest {
             Asset existing = records.asset(company);
             String newName = TestRecords.unique("P-18 new asset");
             long assets = count("SELECT count(*) FROM asset WHERE company_id = ?", company.getId());
+            List<Long> idsBefore = linked("asset", "company_id", company.getId(), "id");
+            Map<String, Object> existingBefore = rowWithoutImported(existing.getId());
 
             ImportResponse response = importService.importAssets(List.of(
                     AssetImportDTO.builder().id(existing.getId()).name("P-18 updated").build(),
@@ -211,6 +215,22 @@ class IndirectRoutesIntegrationTest extends AbstractIntegrationTest {
             assertNotNull(idNamed("asset", company, newName));
             assertEquals(assets + 1, count("SELECT count(*) FROM asset WHERE company_id = ?", company.getId()),
                     "no asset deleted");
+            // P-40 (H2-01): a net count does not show a deletion made up for by a creation
+            assertAll(
+                    () -> assertTrue(linked("asset", "company_id", company.getId(), "id").containsAll(idsBefore),
+                            "every previous asset is still there"),
+                    () -> assertEquals(existingBefore, rowWithoutImported(existing.getId()),
+                            "the existing asset keeps what the file does not bring"));
+        }
+
+        /**
+         * The asset row without what the file of CA-PPB-055 writes: its name, the folio that the import gives to an
+         * asset without one (P-20) and the columns of the auditing of the entity itself.
+         */
+        private Map<String, Object> rowWithoutImported(Long id) {
+            Map<String, Object> row = new HashMap<>(row("asset", id));
+            row.keySet().removeAll(List.of("name", "custom_id", "updated_at", "updated_by"));
+            return row;
         }
 
         @Test
@@ -742,6 +762,31 @@ class IndirectRoutesIntegrationTest extends AbstractIntegrationTest {
                 + " WHERE is_demo AND company_id = ?", company.getId())).sum();
     }
 
+    /**
+     * P-40 (H2-01): the rows of the company, demo or not, in each table that the purge goes through.
+     */
+    private Map<String, List<Map<String, Object>>> purgeRows(Company company, boolean demo) {
+        Map<String, List<Map<String, Object>>> rows = new LinkedHashMap<>();
+        for (String table : List.of("part_transaction", "part_quantity", "purchase_order", "labor", "request",
+                "work_order", "preventive_maintenance", "customer", "vendor", "meter", "part", "asset", "location"))
+            rows.put(table, purgeRows(table, "t.company_id = ?", company.getId(), demo));
+        rows.put("additional_cost", purgeRows("additional_cost", "t.work_order_id IN (SELECT id FROM work_order "
+                + "WHERE company_id = ?)", company.getId(), demo));
+        rows.put("schedule", purgeRows("schedule", "t.id IN (SELECT schedule_id FROM preventive_maintenance "
+                + "WHERE company_id = ?)", company.getId(), demo));
+        for (String table : List.of("purchase_order_category", "part_category", "cost_category", "time_category",
+                "meter_category", "asset_category", "work_order_category"))
+            rows.put(table, purgeRows(table, "t.company_settings_id = ?", company.getCompanySettings().getId(), demo));
+        rows.put("work_order_aud", jdbc.queryForList("SELECT * FROM work_order_aud WHERE id IN (SELECT id FROM "
+                + "work_order WHERE company_id = ? AND is_demo = ?) ORDER BY id, rev", company.getId(), demo));
+        return rows;
+    }
+
+    private List<Map<String, Object>> purgeRows(String table, String owner, Long ownerId, boolean demo) {
+        return jdbc.queryForList("SELECT * FROM " + table + " t WHERE " + owner + " AND t.is_demo = ? ORDER BY t.id",
+                ownerId, demo);
+    }
+
     private JsonNode json(Response response) {
         try {
             return objectMapper.readTree(response.body());
@@ -773,12 +818,15 @@ class IndirectRoutesIntegrationTest extends AbstractIntegrationTest {
             Company company = data.o1().company();
             Asset demoAsset = records.asset(company, null, true);
             WorkOrder demoWorkOrder = records.workOrder(company, null, Status.OPEN, true);
+            Map<String, List<Map<String, Object>>> demoBefore = purgeRows(company, true);
 
             Response response = purge(data.o1().technician());
 
             assertEquals(403, response.status(), response.toString());
             assertEquals(1, count("SELECT count(*) FROM asset WHERE id = ?", demoAsset.getId()));
             assertEquals(1, count("SELECT count(*) FROM work_order WHERE id = ?", demoWorkOrder.getId()));
+            // P-40 (H2-01): the fields of the demo data, not only its existence
+            assertEquals(demoBefore, purgeRows(company, true));
             assertEquals(0, auditRecords(company));
         }
 
@@ -807,6 +855,7 @@ class IndirectRoutesIntegrationTest extends AbstractIntegrationTest {
             Map<String, Object> realAssetBefore = row("asset", realAsset.getId());
             Map<String, Object> realWorkOrderBefore = row("work_order", realWorkOrder.getId());
             Map<String, Object> realPartBefore = row("part", realPart.getId());
+            Map<String, List<Map<String, Object>>> realBefore = purgeRows(company, false);
 
             Response response = purge(data.o1().admin());
 
@@ -816,6 +865,8 @@ class IndirectRoutesIntegrationTest extends AbstractIntegrationTest {
             assertEquals(realWorkOrderBefore, row("work_order", realWorkOrder.getId()));
             assertEquals(realPartBefore, row("part", realPart.getId()));
             assertEquals(1, count("SELECT count(*) FROM part_transaction WHERE part_id = ?", realPart.getId()));
+            // P-40 (H2-01): every record that is not demo in the tables of the purge, with its fields
+            assertEquals(realBefore, purgeRows(company, false));
             Map<String, Object> record = jdbc.queryForMap("SELECT action, source, entity_type, entity_id, actor_id, "
                     + "storage_objects, cascade_rows::text AS cascade FROM audit_log WHERE company_id = ?",
                     company.getId());
