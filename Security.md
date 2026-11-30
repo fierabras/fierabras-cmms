@@ -1,84 +1,47 @@
 # Security Policy
 
-## Security
+This policy covers Fierabras CMMS: the server (`api/`), the web application (`frontend/`) and the Docker Compose
+deployment of this repository.
 
-The security of Atlas CMMS is very important. Since Atlas CMMS is often self-hosted and may manage sensitive operational data, security vulnerabilities are treated with high priority.
+## Reporting a vulnerability
 
-If you believe you have discovered a security vulnerability in Atlas CMMS, please report it responsibly as described below.
+**Do not report security vulnerabilities in public issues, pull requests or discussions.**
 
----
+Report them privately with a
+[security advisory of this repository](https://github.com/fierabras/fierabras-cmms/security/advisories/new). It is the
+only channel.
 
-## Reporting a Security Vulnerability
+## What to include
 
-**Please do not report security vulnerabilities through public GitHub issues.**
+As much as possible of the following:
 
-Instead, please report them privately by one of the following methods:
-
-- Email: contact@atlas-cmms.com
-- GitHub Security Advisory: https://github.com/grashjs/cmms/security/advisories/new
-
-You should receive a response within **48 hours** acknowledging your report.
-
----
-
-## What to Include in Your Report
-
-Please include as much of the following information as possible:
-
-- Type of vulnerability  
-  (e.g., SQL injection, authentication bypass, XSS, privilege escalation)
-
-- Affected component  
-  (API, Web UI, Mobile App, Docker deployment, etc.)
-
+- Type of vulnerability (for example SQL injection, authentication bypass, XSS, privilege escalation)
+- Affected component (API, web application, Docker deployment)
 - File paths or code locations involved
+- Affected revision: the commit or tag, shown by `GET /api/source` when it is configured
+- Steps to reproduce it and, if possible, a proof of concept
+- Potential impact
 
-- Version of Atlas CMMS affected
+Do not include real data or credentials of an installation.
 
-- Step-by-step instructions to reproduce the issue
+## Versions covered
 
-- Proof of concept (PoC) if possible
+Fixes are made on the branch `fierabras-main`. There are no maintained branches of earlier versions.
 
-- Potential impact and attack scenario
+The mobile application (`mobile/`) and the public site (`home/`) are inherited and outside the scope of the fork.
 
-This information helps us reproduce and fix the issue faster.
+## Disclosure
 
----
+Please keep the report private until a fix is published. There is no committed response time. The advisory can credit
+the reporter, if they wish.
 
-## Supported Versions
+## Recommendations for an installation
 
-We typically provide security fixes for the latest stable release.
-
-| Version | Supported |
-|--------|-----------|
-| Latest | ✅ |
-| Older releases | ⚠️ Best effort |
-
----
-
-## Responsible Disclosure
-
-Please allow time for the issue to be fixed before publicly disclosing it.
-
-We follow **responsible disclosure practices** and will:
-
-- Acknowledge your report
-- Investigate and validate the issue
-- Provide a fix as quickly as possible
-- Credit you in the security advisory if desired
-
----
-
-## Security Best Practices for Self-Hosting
-
-When running Atlas CMMS:
-
-- Keep your Docker images up to date
-- Use strong database passwords
-- Run behind a reverse proxy (Traefik, Nginx, etc.)
-- Enable HTTPS
-- Restrict public access to admin interfaces
-
----
-
-Thank you for helping make Atlas CMMS more secure.
+- Replace every sample credential of `.env.example`, `JWT_SECRET_KEY` included.
+- Set `ALLOWED_ORGANIZATION_ADMINS`: when it is empty, anybody who reaches the server can create an organization.
+- Keep the super administrator disabled when it is not needed
+  ([guide](./dev-docs/SuperAdmin%20password%20update%20guide.md)).
+- Use HTTPS ([Set up TLS](./dev-docs/Set%20up%20TLS.md)).
+- Publish only the port of NGINX; the other services need no port on the host.
+- Make backups and keep them outside the server ([Backup](./dev-docs/Backup.md)).
+- Keep the source, and the images built from it, up to date.
