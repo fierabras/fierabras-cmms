@@ -1,78 +1,54 @@
-# Running a SQL Command on the Atlas CMMS Database
+# Run a SQL command on the database
 
-This guide explains how to run a SQL command on the PostgreSQL database container used in the `atlas-cmms` Docker Compose setup.
+How to run SQL on the PostgreSQL container of the Docker Compose stack of Fierabras CMMS.
+
+> **Warning.** A change made with SQL skips the rules of the application (permissions, rejected deletions, part ledger)
+> and is not recorded in the audit log. Make a [backup](Backup.md) first, and prefer the application when it can do the
+> same.
+
+The container `atlas_db` and the database `atlas` keep inherited names: see
+[Inherited names](Differences%20from%20Atlas%20CMMS.md#10-inherited-names).
 
 ## Prerequisites
 
-- Docker and Docker Compose installed.
-- The `atlas-cmms` stack up and running:
-  
-```bash
-docker compose up -d
-```
+The stack is running (`docker compose up -d`). Run the commands in Bash. The user name is taken from the environment of
+the container.
 
-## Access the PostgreSQL Container
-
-To execute a SQL command, first access the running PostgreSQL container:
+## Interactive session
 
 ```bash
-docker exec -it atlas_db psql -U $POSTGRES_USER -d atlas
+docker exec -it atlas_db sh -c 'psql -U "$POSTGRES_USER" -d atlas'
 ```
 
-- `atlas_db`: Name of the container as defined in `docker-compose.yml`
-- `psql`: The PostgreSQL CLI tool
-- `-U $POSTGRES_USER`: Connects using the username from environment variables
-- `-d atlas`: Connects to the `atlas` database
-
-If your environment variables are not exported, replace `$POSTGRES_USER` with your actual database username.
-
-## Running a SQL Command
-
-Once inside the PostgreSQL shell (`psql`), you can execute any SQL command. For example:
+Once inside `psql`, you can run any SQL command. For example:
 
 ```sql
-SELECT * FROM own_user;
+SELECT id, email, enabled FROM own_user;
 ```
 
-To exit the `psql` shell, type:
+To exit:
 
-```sql
+```
 \q
 ```
 
-## Running a One-Liner SQL Command Directly
-
-You can also run a SQL command directly without entering the interactive shell:
+## One command
 
 ```bash
-docker exec -i atlas_db psql -U $POSTGRES_USER -d atlas -c "SELECT * FROM own_user;"
+docker exec atlas_db sh -c 'psql -U "$POSTGRES_USER" -d atlas -c "SELECT id, email, enabled FROM own_user;"'
 ```
 
-Replace `"SELECT * FROM own_user;"` with your actual SQL command.
+## A `.sql` file
 
-For more advanced database operations or bulk SQL files, consider mounting a `.sql` file into the container and executing it.
-
-## Running a `.sql` File
-
-Assuming you have a file `init.sql` in your current directory:
+With a file `query.sql` in the current folder:
 
 ```bash
-docker cp init.sql atlas_db:/init.sql
-docker exec -i atlas_db psql -U $POSTGRES_USER -d atlas -f /init.sql
+docker exec -i atlas_db sh -c 'psql -U "$POSTGRES_USER" -d atlas -v ON_ERROR_STOP=1 --single-transaction' < query.sql
 ```
 
----
+On any error, nothing of the file is applied.
 
 ## Troubleshooting
 
-- Ensure the database container is running:  
-  ```bash
-  docker ps
-  ```
-
-- Check logs if connection fails:  
-  ```bash
-  docker logs atlas_db
-  ```
-
----
+- Check that the container is running: `docker ps`
+- Check its log: `docker logs atlas_db`

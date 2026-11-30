@@ -1,133 +1,107 @@
-# Atlas CMMS Backup and Restore Guide
+# Backup and restore
 
-This document provides instructions for backing up and restoring your Atlas CMMS system using the provided utility script. The utility is a Bash script for Linux. On Windows, run the same script from a WSL 2 Linux distribution (for example Ubuntu) with Docker Desktop WSL integration enabled, following the Linux instructions.
+How to back up and restore the database and the attached files of Fierabras CMMS with the script
+[`atlas-backup.sh`](../scripts/backup/atlas-backup.sh). The script, the containers (`atlas_db`, `atlas_minio`), the
+database (`atlas`), the bucket (`atlas-bucket`) and the network (`atlas-cmms_default`) keep inherited names: see
+[Inherited names](Differences%20from%20Atlas%20CMMS.md#10-inherited-names).
 
 ## Prerequisites
 
-- Docker and Docker Compose installed and running
-- Atlas CMMS system up and running
-- Administrative access to your system
+- Linux with Bash. On Windows, use a WSL 2 distribution (for example Ubuntu) with the Docker Desktop integration
+  enabled, and a copy of the repository cloned inside it: the script and `.env` must have LF line endings.
+- Docker and Docker Compose, with the stack running.
+- A user with permission to run Docker.
+- File storage in MinIO (`STORAGE_TYPE=MINIO`). The script does not back up Google Cloud Storage.
 
-## Linux Instructions
+Run the commands from the folder that holds `docker-compose.yml` and `.env`. The script reads `.env` from the current
+folder and writes the archives to `atlas_backups` in it. Git ignores `.env` and `atlas_backups`.
 
-### Setup
+## Create a backup
 
-1. Save the [atlas-backup.sh](../scripts/backup/atlas-backup.sh) script to your Atlas CMMS project directory
-2. Open a terminal
-3. Navigate to your Atlas CMMS project directory:
+```bash
+bash scripts/backup/atlas-backup.sh backup
+```
+
+The script:
+
+1. Checks that Docker and the containers are running.
+2. Dumps the PostgreSQL database.
+3. Copies the files of MinIO.
+4. Creates `atlas_backups/atlas_backup_YYYYMMDD_HHMMSS.tar.gz`.
+
+Check the archive, because the script does not check that it was written completely (for example, with a full disk), and
+keep a copy outside the server:
+
+```bash
+tar -tzf atlas_backups/atlas_backup_YYYYMMDD_HHMMSS.tar.gz > /dev/null && echo OK
+```
+
+| Option | Effect |
+|---|---|
+| `--skip-db` | Does not include the database |
+| `--skip-files` | Does not include the files |
+
+The archive does not contain `.env`, `logo/`, `config/` or `certs/`: keep your own copy of them. It contains all the
+data of the installation: protect it.
+
+## Restore a backup
+
+1. Stop the API:
    ```bash
-   cd /path/to/your/atlas/project
+   docker compose stop api
    ```
-4. Make the script executable:
+2. Restore. The script asks for confirmation before the database and before the files:
    ```bash
-   chmod +x atlas-backup.sh
+   bash scripts/backup/atlas-backup.sh restore ./atlas_backups/atlas_backup_YYYYMMDD_HHMMSS.tar.gz
+   ```
+   `--skip-db` and `--skip-files` leave out the database or the files.
+3. Start the API. It applies the migrations that the restored database lacks:
+   ```bash
+   docker compose start api
    ```
 
-### Creating a Backup
+What happens:
 
-To create a complete backup of your Atlas CMMS system:
+- **Database.** The current database is renamed to `atlas_old` and the data is loaded into a new `atlas`, in a single
+  transaction that stops at the first error. If the archive cannot be extracted, nothing is restored. If the load
+  fails, the script puts `atlas_old` back as `atlas`, skips the files and exits with a non-zero code.
+- **`atlas_old`** stays after a correct restore, with the previous data. The next restore deletes it.
+- **Files.** The files of the archive overwrite those of the bucket. Files that are not in the archive stay.
+- **User.** The database user (`POSTGRES_USER`) must be the same as in the installation of the backup: the dump keeps
+  the owner of the tables.
 
-```bash
-./atlas-backup.sh backup
-```
+> **Warning: credentials in `/tmp`.** If the restore of the files fails, or if the script is interrupted, the temporary
+> folder `/tmp/atlas_restore_YYYYMMDD_HHMMSS` stays with the content of the backup. Once the restore of the files has
+> started, it also holds `minio_restore.sh`, with the MinIO password. After solving the problem, check whether it exists
+> and delete it, with its exact name:
+> ```bash
+> ls -d /tmp/atlas_restore_* /tmp/atlas_backup_*
+> rm -r /tmp/atlas_restore_YYYYMMDD_HHMMSS
+> ```
+> An interrupted backup leaves `/tmp/atlas_backup_YYYYMMDD_HHMMSS` in the same way.
 
-The script will:
-1. Check if Docker is running
-2. Back up the PostgresSQL database
-3. Back up the MinIO file storage
-4. Create a tar.gz archive in the `atlas_backups` directory
+## Configuration
 
-#### Optional Parameters
-
-To skip backing up the database:
-```bash
-./atlas-backup.sh backup --skip-db
-```
-
-To skip backing up the files:
-```bash
-./atlas-backup.sh backup --skip-files
-```
-
-### Restoring from a Backup
-Ensure the backend container is stopped.
-To restore your Atlas CMMS system from a backup:
-
-```bash
-./atlas-backup.sh restore ./atlas_backups/atlas_backup_YYYYMMDD_HHMMSS.tar.gz
-```
-
-Replace `YYYYMMDD_HHMMSS` with the timestamp of your backup file.
-
-#### Optional Parameters
-
-To skip restoring the database:
-```bash
-./atlas-backup.sh restore ./atlas_backups/atlas_backup_YYYYMMDD_HHMMSS.tar.gz --skip-db
-```
-
-To skip restoring the files:
-```bash
-./atlas-backup.sh restore ./atlas_backups/atlas_backup_YYYYMMDD_HHMMSS.tar.gz --skip-files
-```
-
-## Environment Configuration
-
-The script automatically reads credentials from a `.env` file in the same directory. If your Atlas CMMS uses custom credentials, make sure your `.env` file contains the following variables:
+The script takes these variables from `.env`; without the file, it uses the sample values of `.env.example`:
 
 ```
-POSTGRES_USER=your_postgres_username
-POSTGRES_PWD=your_postgres_password
-MINIO_USER=your_minio_username
-MINIO_PASSWORD=your_minio_password
+POSTGRES_USER
+POSTGRES_PWD
+MINIO_USER
+MINIO_PASSWORD
 ```
 
-If the `.env` file is not present, the script will use default credentials:
-
-## Important Notes
-
-1. **Database Restoration**: When restoring a database, the script renames your current database to `atlas_old` before creating a new `atlas` database with the backup data. The data is loaded in a single transaction that stops at the first error. If the archive cannot be extracted, nothing is restored; if loading fails, the script puts `atlas_old` back as `atlas`, skips the file restore and exits with a non-zero code. Any `atlas_old` left by a previous restore is dropped when a new restore starts.
-
-2. **Confirmation Prompts**: The restore operation will prompt for confirmation before overwriting your database or files.
-
-3. **Backup Directory**: All backups are stored in an `atlas_backups` directory created in the same location as the script.
-
-4. **Network Configuration**: The script assumes your Docker Compose network is named `atlas-cmms_default`. If your setup uses a different network name, you'll need to modify the script accordingly.
-
-5. **MinIO Client**: The script runs the MinIO Client (`mc`) bundled in the `minio/minio` image pinned in `docker-compose.yml`; nothing is downloaded from the Internet at run time. If you change the MinIO image tag in `docker-compose.yml`, update it in the script too.
+- The network must be `atlas-cmms_default`, the one that the Compose project creates. With another project name, change
+  it in the script.
+- The script uses the MinIO client (`mc`) of the `minio/minio` image of `docker-compose.yml` and downloads nothing from
+  the Internet. If you change the tag of that image in `docker-compose.yml`, change it in the script too.
 
 ## Troubleshooting
 
-### Docker Not Running
-
-If you receive an error about Docker not running, ensure Docker Desktop (Windows) or Docker service (Linux) is started:
-
-- Windows: Open Docker Desktop application
-- Linux: Run `sudo systemctl start docker`
-
-### Container Not Found
-
-If you see errors about containers not being found, ensure your Atlas CMMS environment is running:
-
-```bash
-docker-compose ps  # Check if containers are running
-docker-compose up -d  # Start containers if needed
-```
-
-### Permission Denied (Linux)
-
-If you encounter permission errors on Linux, make sure the script is executable:
-
-```bash
-chmod +x atlas-backup.sh
-```
-
-### Network Issues
-
-If the script cannot connect to containers, verify your Docker network configuration:
-
-```bash
-docker network ls
-```
-
-If your Atlas CMMS network is not named `atlas-cmms_default`, you'll need to update the network name in the script.
+| Symptom | What to do |
+|---|---|
+| `Cannot connect to Docker` | Start Docker Desktop (Windows) or the service (`sudo systemctl start docker`), and check that the user can run `docker ps` |
+| A container is not running | `docker compose ps` and `docker compose up -d` |
+| `Could not rename the current database` | Something is connected to it. Check that the API is stopped |
+| The network is not found | `docker network ls`, and the name in the script |
+| `$'\r': command not found`, or credentials rejected | The script or `.env` has CRLF line endings |

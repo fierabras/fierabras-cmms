@@ -1,53 +1,51 @@
+# Change the port
 
-# Changing Ports in Atlas CMMS Docker Setup
+In the Docker Compose stack of Fierabras CMMS, all the traffic enters through one port of the NGINX container. The other
+services (web application, API, MinIO, PostgreSQL) are not published on the host.
 
-With the nginx reverse proxy, all traffic enters through a single port.
+| Service | Default port | Description |
+|---------|--------------|-------------|
+| nginx   | 3000         | Entry point |
 
-| Service | Default Port | Description        |
-|---------|--------------|--------------------|
-| nginx   | 3000            | Reverse proxy entrypoint |
+## How to change it
 
-Internal services (frontend, API, MinIO, PostgreSQL) are not exposed to the host.
+Example: from 3000 to 8080.
 
----
+1. In `docker-compose.yml`, change the **host port** of the `nginx` service (`host:container`), from
 
-## How to Change the Port
-
-1. **Open `docker-compose.yml`**
-
-   Locate the `ports` section under the `nginx` service.
-
-2. **Modify the host port**
-
-   Docker uses the format `host_port:container_port`.
-   Update the **host port** to your desired value.
-
-From
-
- ```yaml
-   nginx:
-     ports:
-       - "3000:80" # host:container
-   ```
-to
    ```yaml
-   nginx:
-     ports:
-       - "8080:80" # host:container
+     nginx:
+       ports:
+         - "3000:80"
    ```
+   to
+   ```yaml
+     nginx:
+       ports:
+         - "8080:80"
+   ```
+   `docker-compose.yml` is a versioned file: keep this change when you update the source.
 
-3. **Restart**
+2. In `.env`, change the port of `PUBLIC_SERVER_URL` too:
+
+   ```
+   PUBLIC_SERVER_URL=http://localhost:8080
+   ```
+   The server takes from it the only address from which it accepts the WebSocket, the links in emails and the addresses
+   of the attached files. If it keeps the old port, there are no live notifications, exports or imports, and those links
+   do not open. With single sign-on, change the authorized addresses in the provider too.
+
+3. Apply the changes:
 
    ```bash
-   docker compose down
    docker compose up -d
    ```
 
    Then open `http://localhost:8080`.
 
----
+## Notes
 
-## Common Pitfalls
-
-- Ensure no other services are already using the new port.
-- If using Traefik or Caddy in front of nginx, update its config to point at the new port.
+- The new port must be free on the host.
+- If a proxy such as Traefik or Caddy uses the host port, change it there too. `PUBLIC_SERVER_URL` is then the address
+  that users enter, not the internal port.
+- HTTPS uses the ports 80 and 443: see [Set up TLS](Set%20up%20TLS.md).

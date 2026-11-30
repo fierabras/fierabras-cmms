@@ -24,8 +24,8 @@ webhook endpoint, role, asset); every other deletion adopts it the same way.
 
    ```java
    public static final String LOCATION_IN_USE = "LOCATION_IN_USE";
-   private static final String LOCATION_IN_USE_MESSAGE = "This location is used by other records. Archive it "
-           + "instead of deleting it";
+   private static final String LOCATION_IN_USE_MESSAGE = "This location is used by other records and cannot be "
+           + "deleted";
 
    @Transactional
    public void delete(Location location, User actor) {
@@ -97,7 +97,7 @@ Use `conflictMessage` where the deletion fails, as the asset detail does:
 import { conflictMessage } from '../../../../utils/conflicts';
 
 const onDeleteFailure = (err) =>
-  showSnackBar(conflictMessage(err, t, t('location_remove_failure')), 'error');
+  showSnackBar(conflictMessage(err, t, t('location_delete_failure')), 'error');
 ```
 
 Add the code to `conflictKeys` in `utils/conflicts.ts` (`LOCATION_IN_USE: 'location_in_use'`) and the keys to
