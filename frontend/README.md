@@ -24,10 +24,6 @@ You need Node.js 22 and the API running ([api/README](../api/README.md)).
 
 `npm run build` builds it for production and `npm run lint` checks the code.
 
-## Other documents
-
-[Purpose.pdf](Purpose.pdf) is inherited and describes the original project.
-
 ## Contributing
 
 Questions and bug reports: [issue tracker](https://github.com/fierabras/fierabras-cmms/issues). To change the code, see

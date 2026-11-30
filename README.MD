@@ -165,7 +165,7 @@ fork. The commands of the guides keep inherited technical names: see
 | [Deletion conflicts and audit log](./dev-docs/Deletion%20conflicts%20and%20audit%20log.md) | For developers: rejected deletions and the audit log |
 | [Run tests](./dev-docs/Run%20tests.md) | For developers: backend tests |
 | [Add translation](./dev-docs/Add%20translation.md) | For developers: add a language |
-| [Spanish user guide](./dev-docs/Spanish%20user%20guide.pdf) | User guide in Spanish (inherited, describes the original project) |
+| [Spanish user guide](./dev-docs/Spanish%20user%20guide.pdf) | User guide in Spanish. Inherited: it describes the original project; for what no longer applies, see [Differences from Atlas CMMS](./dev-docs/Differences%20from%20Atlas%20CMMS.md) |
 
 ## License, attribution and source offer
 
