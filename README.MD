@@ -1,209 +1,181 @@
-<p align="center"><img src="frontend/public/static/images/logo/logo.png" width="80"></p>
-<h1 align="center">Atlas CMMS</h1>
+<p align="center"><img src="frontend/public/static/images/logo/logo.png" width="80" alt="Fierabras CMMS"></p>
+<h1 align="center">Fierabras CMMS</h1>
 
-[Atlas CMMS](https://github.com/grashjs/cmms) is a powerful, self-hosted maintenance management system designed for both
-web and mobile platforms using Docker. It simplifies and automates the management of maintenance activities, making it
-ideal for IT managers or developers looking to implement solutions that keep their organization's assets running
-smoothly.
-Think of it like **Jira for technicians**.
+Fierabras CMMS is a self-hosted, web-based maintenance management system (CMMS): work orders, requests, preventive
+maintenance, assets, locations, meters, inventory and purchasing. It is an **unofficial fork of
+[Atlas CMMS](https://github.com/Grashjs/cmms)**, derived from its commit `44069b69`, and it is distributed under the
+[GNU Affero General Public License v3.0](./LICENSE) (AGPL-3.0-only). It is not affiliated with or endorsed by INTELLOOP
+LLC or Grashjs; see [License, attribution and source offer](#license-attribution-and-source-offer).
 
-**Example industries**
+## Contents
 
-- Facilities Managers (buildings, property, real estate)
-- Manufacturing/Production Teams (machinery and equipment)
-- Healthcare Facilities (medical equipment maintenance)
-- Hospitality Managers (hotels and resorts)
-- Public Sector (infrastructure and public buildings)
-- Educational Institutions (campus maintenance)
-- Utility Companies (power, water, and energy systems)
+1. [Fierabras CMMS](#fierabras-cmms)
+2. [Why this fork exists and project direction](#why-this-fork-exists-and-project-direction)
+3. [What is different from Atlas CMMS](#what-is-different-from-atlas-cmms)
+4. [Status and known limitations](#status-and-known-limitations)
+5. [Install and run](#install-and-run)
+6. [Documentation](#documentation)
+7. [License, attribution and source offer](#license-attribution-and-source-offer)
 
-**Demo website**
+## Why this fork exists and project direction
 
-- https://atlas-cmms.com
+The fork offers a complete CMMS under the AGPLv3 only, without commercial restrictions. Its direction:
 
-**Screenshots**:
-<div align="center">
+- **AGPLv3 only.** Every function is available; no license key, plan or payment is required.
+- **Self-hosted.** Each organization runs its own installation, with images built from this source.
+- **Data that lasts.** A record that others depend on is kept, and what is deleted, archived or reopened leaves a
+  trace. This has priority over new functions.
+- **Independence.** Since 2026-11-16 the fork is not synchronized with Atlas CMMS. Applicable fixes are ported or
+  reimplemented one by one.
+- **Web and server.** The fork maintains `frontend/` and `api/`. The inherited mobile application (`mobile/`) and
+  public site (`home/`) are outside its scope and are not tested.
 
-![work_orders_screenshot.png](images/work_orders_screenshot.png)
+Fierabras CMMS is maintained by the [`fierabras`](https://github.com/fierabras/fierabras-cmms) organization on GitHub.
+The only channel for questions and bug reports is the
+[issue tracker of this repository](https://github.com/fierabras/fierabras-cmms/issues).
 
-![](https://i.ibb.co/7tGYCtv/Screenshot-502.png)
+## What is different from Atlas CMMS
 
-<img src="https://i.ibb.co/B39dVjC/Screenshot-20230320-110652.jpg" width="300"/>
-</div>
+A summary; the complete list, with references, is in
+[Differences from Atlas CMMS](./dev-docs/Differences%20from%20Atlas%20CMMS.md).
 
-## ⚡ **Features**
+| Group | In Fierabras CMMS |
+|---|---|
+| License and distribution | AGPL-3.0-only, no license key, every feature enabled, images built locally |
+| Product scope | Web and server. No administration of public request portals in the web application |
+| Persistence and deletion | A record in use is not deleted (HTTP 409 with the reason). Work orders are archived, closed requests do not change, every stock change leaves a movement, and an audit log records deletions |
+| Security and access | Role and permission rules enforced on the server, invitation required to sign up with a role, super administrator disabled by default, permission changes effective on the next request |
+| Reliability | Unique folios, one timer per technician and work order, external services that fail without undoing the operation, one work order per preventive occurrence |
+| Web interface | Own name and logos, configurable request fields, links between a request and its work order, notices of expired session and of errors |
+| Export and import | XLSX export of work orders and requests with the filters of the list; export and import over plain HTTP |
+| Operation | Automatic restart, health checks, revised backup and restore, optional HTTPS, own continuous integration |
 
-### Work Orders & Maintenance
+## Status and known limitations
 
-- 📝 Create, assign, and track work orders.
-- ⏱️ Log time, set priorities, and track history.
-- 🤖 Automate work orders with triggers.
-- 📊 Export reports and view analytics.
+The fork is in active development on the branch `fierabras-main`. LDAP, Google Cloud storage and the subscription plan
+mechanism are inherited and have not been verified.
 
-### Analytics & Reporting
+Known limitations ([details](./dev-docs/Differences%20from%20Atlas%20CMMS.md#9-known-limitations)):
 
-- 💼 Work order compliance and cost analysis.
-- 🛠️ Equipment downtime and reliability insights.
-- 💵 Cost trends and labor tracking.
+- Importing rows with the ID of existing records overwrites those records: fields that the file leaves empty are
+  cleared. A file exported in Spanish is not read back.
+- Importing preventive maintenances may set the start date one day earlier and does not read "required signature".
+- Everybody must use one address, the one in `PUBLIC_SERVER_URL`: from any other, live notifications, exports and
+  imports do not work.
+- Changing a password does not invalidate the tokens already issued.
+- The work order of a scheduled preventive maintenance that falls due while the server is stopped is not generated
+  afterwards.
+- An expired token gets HTTP 403 with an empty body.
+- The texts added by the fork exist in English and Spanish; the other inherited languages show them in English.
+- Some names and default texts are still those of the original project (see
+  [Inherited names](./dev-docs/Differences%20from%20Atlas%20CMMS.md#10-inherited-names)).
 
-### Equipment & Inventory
+## Install and run
 
-- ⚙️ Track equipment, downtime, and maintenance costs.
-- 📦 Manage inventory with stock alerts.
-- 🛒 Automate purchase orders and approvals.
+Requirements: Git, Docker and Docker Compose. The first start builds the images from the source.
 
-### User & Workflow Management
-
-- 👥 Assign tasks to teams or service providers.
-- 🧑‍💼 Customizable user roles and permissions.
-- 🔄 Define workflows with automation logic.
-
-### Locations & Requests
-
-- 📍 Manage locations with Google Maps integration.
-- 📑 Create and track service requests.
-
-You can check out the [complete list of features](api/Current%20features.pdf).
-
-We'd love to have **new contributors**, so feel free to join us!  
-⭐ **Star this repo to support us!**
-
-## Self-Host / Run locally
-
-### ⚡ Quick Start (2 minutes)
-
-1. Download:
-
-- [docker-compose.yml](./docker-compose.yml)
-- [nginx.conf](./nginx.conf)
-- [.env.example](.env.example) → rename to `.env`
-
-2. Run:
+1. Get the source and create the configuration file:
    ```bash
-   docker-compose up -d
+   git clone https://github.com/fierabras/fierabras-cmms.git
+   cd fierabras-cmms
+   cp .env.example .env
    ```
+2. Edit `.env`. Replace at least `POSTGRES_USER`, `POSTGRES_PWD`, `MINIO_USER`, `MINIO_PASSWORD` and
+   `JWT_SECRET_KEY`: the values of the example are public. Set `PUBLIC_SERVER_URL` if users do not enter through
+   `localhost`.
+3. Build and start:
+   ```bash
+   docker compose up -d --build
+   ```
+4. Open `http://localhost:3000`.
 
-Go to http://localhost:3000 to access Atlas CMMS.
+The database schema is created and updated when the API starts. To update an installation, make a
+[backup](./dev-docs/Backup.md), get the new source (`git pull`) and repeat step 3. For HTTPS, see
+[Set up TLS](./dev-docs/Set%20up%20TLS.md).
 
-Need customization or production setup? Continue reading below ↓
+> **Inherited names.** The commands and the Docker resources keep technical names of the original project: the
+> Compose project `atlas-cmms`, the containers `atlas_db`, `atlas-cmms-backend`, `atlas-cmms-frontend`, `atlas_minio`
+> and `atlas_nginx`, the volumes `atlas-cmms_postgres_data` and `atlas-cmms_minio_data`, and the script
+> [`atlas-backup.sh`](./scripts/backup/atlas-backup.sh).
 
-### Set environment variables
+### Environment variables
 
-| Name                        | Required | Description                                                                                                                                                                                                                                                                                                         | Default Value         |
-|-----------------------------|----------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------|
-| POSTGRES_USER               | Yes      | Postgres user                                                                                                                                                                                                                                                                                                       | rootUser              |
-| POSTGRES_PWD                | Yes      | Postgres password                                                                                                                                                                                                                                                                                                   | mypassword            |
-| MINIO_USER                  | Yes      | MiniO user                                                                                                                                                                                                                                                                                                          | minio                 |
-| MINIO_PWD                   | Yes      | MiniO password                                                                                                                                                                                                                                                                                                      | minio123              |
-| JWT_SECRET_KEY              | Yes      | JWT secret key. Generate with `openssl rand -base64 32`                                                                                                                                                                                                                                                             | your_jwt_secret       |
-| PUBLIC_SERVER_URL           | No       | Website URL in this format `http://your.public.ip`                                                                                                                                                                                                                                                                  | http://localhost:3000 |
-| ENABLE_EMAIL_NOTIFICATIONS  | No       | Enables or disables email notifications (`true` or `false`). Requires SMTP if enabled.                                                                                                                                                                                                                              | false                 |
-| INVITATION_VIA_EMAIL        | No       | Enables or disables user invitations via email (`true` or `false`). Requires SMTP and ENABLE_EMAIL_NOTIFICATIONS if enabled.                                                                                                                                                                                        | false                 |
-| MAIL_TYPE                   | No       | Mail type: `SMTP` or `SENDGRID`                                                                                                                                                                                                                                                                                     | smtp                  |
-| SMTP_HOST                   | No       | The SMTP host                                                                                                                                                                                                                                                                                                       | smtp.gmail.com        |
-| SMTP_PORT                   | No       | The SMTP port                                                                                                                                                                                                                                                                                                       | 587                   |
-| SMTP_USER                   | No       | The SMTP username. If using Gmail, [Learn how to create an app password](https://support.google.com/accounts/answer/185833?hl=en)                                                                                                                                                                                   | (empty)               |
-| SMTP_PWD                    | No       | The SMTP password. If using Gmail, [Learn how to create an app password](https://support.google.com/accounts/answer/185833?hl=en)                                                                                                                                                                                   | (empty)               |
-| SMTP_FROM                   | No       | The SMTP from address, if different from the username.                                                                                                                                                                                                                                                              | (empty)               |
-| SENDGRID_API_KEY            | No       | The Sendgrid API key                                                                                                                                                                                                                                                                                                | (empty)               |
-| SENDGRID_FROM_EMAIL         | No       | The Sendgrid sender email                                                                                                                                                                                                                                                                                           | (empty)               |
-| ALLOWED_ORGANIZATION_ADMINS | No       | Comma separated email addresses allowed to sign up without being invited, hence allowed to create organizations. Empty means everyone can create an organization                                                                                                                                                    | (empty)               |
-| GOOGLE_KEY                  | No       | Google Maps API key                                                                                                                                                                                                                                                                                                 | (empty)               |
-| GOOGLE_TRACKING_ID          | No       | Google Analytics tracking ID                                                                                                                                                                                                                                                                                        | (empty)               |
-| STORAGE_TYPE                | No       | Type of storage either local MinIO or Google Cloud Storage `gcp` or `minio`                                                                                                                                                                                                                                         | minio                 |
-| GCP_JSON                    | No       | The Google Cloud JSON key after following [these instructions](./GCP-setup.md).                                                                                                                                                                                                                                     | (empty)               |
-| GCP_PROJECT_ID              | No       | The Google Cloud project ID, also found in the `GCP_JSON` file.                                                                                                                                                                                                                                                     | (empty)               |
-| GCP_BUCKET_NAME             | No       | GCP Bucket Name                                                                                                                                                                                                                                                                                                     | (empty)               |
-| MAIL_RECIPIENTS             | No       | Comma-separated email addresses of the super admins where to send information emails like new signups. You can provide your email address.                                                                                                                                                                          | (empty)               |
-| LICENSE_KEY                 | No       | Legacy cloud setting; it is not used by the self-hosted AGPLv3 fork.                                                                                                                                                                                                                                               | (empty)               |
-| ENABLE_SSO                  | No       | Enables or disables SSO. (`true` or `false` ) Requires `OAUTH2_PROVIDER`, `OAUTH2_CLIENT_ID` and `OAUTH2_CLIENT_SECRET`. Make sure to add `PUBLIC_SERVER_URL` as authorized origin and `${PUBLIC_SERVER_URL}/api/oauth2/callback/${OAUTH2_PROVIDER}` as authorized redirection URI in your Oauth2 provider settings | false                 |
-| OAUTH2_PROVIDER             | No       | Oauth2 provider `google` or `microsoft`                                                                                                                                                                                                                                                                             | (empty)               |
-| OAUTH2_CLIENT_ID            | No       | Oauth2 Client ID                                                                                                                                                                                                                                                                                                    | (empty)               |
-| OAUTH2_CLIENT_SECRET        | No       | Oauth2 client secret                                                                                                                                                                                                                                                                                                | (empty)               |
-| LOGO_PATHS                  | No       | Logo names in this format. `{"dark": "dark.png","white": "white.png", }`. Add 2 logos in a folder named `logo` in the same folder as the `docker-compose.yml`.                                                                                                                                                  | (empty)               |
-| CUSTOM_COLORS               | No       | Custom colors in JSON format. All colors should be in hexadecimal format. `{"emailColors":"#00A0E3","primary":"#EE4B2B","secondary":"#6E759F","success":"#57CA22","warning":"#FFA319","error":"#FF1943","info":"#33C2FF","black":"#223354","white":"#ffffff","primaryAlt":"#000C57"}`                               | (empty)               |
-| BRAND_CONFIG                | No       | Brand config for white labeling. In format `{ "name": "Quantum Labs", "shortName": "QL", "website": "https://example.io", mail: "contact@example.io" }`                                                                                                                                                         | (empty)               |
-| LDAP_ENABLED                | No       | Enables or disables LDAP. More variables are needed. You can get the full list [here](./dev-docs/LDAP_SETUP.md)                                                                                                                                                                                                     | false                 |
+They are set in `.env`; [`.env.example`](.env.example) lists them.
 
-For production deployments, it’s strongly recommended to use unique credentials and not rely on defaults. You should
-also [setup TLS](./dev-docs/Set%20up%20TLS.md)
+| Name | Required | Description | Value in `.env.example` |
+|---|---|---|---|
+| POSTGRES_USER | Yes | PostgreSQL user | Sample; replace it |
+| POSTGRES_PWD | Yes | PostgreSQL password | Sample; replace it |
+| MINIO_USER | Yes | MinIO user | Sample; replace it |
+| MINIO_PASSWORD | Yes | MinIO password | Sample; replace it |
+| JWT_SECRET_KEY | Yes | JWT secret key. Generate with `openssl rand -base64 32` | Sample; replace it |
+| PUBLIC_SERVER_URL | Yes | Official address, for example `http://your.public.ip:3000`, without a final slash | `http://localhost:3000` |
+| SOURCE_CODE_URL | See [source offer](#corresponding-source-offer-agplv3-13) | Public repository of the source of this installation. Empty, the source link is not shown | `https://github.com/fierabras/fierabras-cmms` |
+| SOURCE_REVISION | See [source offer](#corresponding-source-offer-agplv3-13) | Exact commit or tag deployed | (empty) |
+| ALLOWED_ORGANIZATION_ADMINS | Recommended | Comma-separated emails allowed to create organizations without an invitation. **Empty, anybody can create an organization** | (empty) |
+| SUPER_ADMIN_ENABLED, SUPER_ADMIN_EMAIL, SUPER_ADMIN_PASSWORD | No | Platform super administrator, disabled by default ([guide](./dev-docs/SuperAdmin%20password%20update%20guide.md)) | `false`, (empty), (empty) |
+| ENABLE_EMAIL_NOTIFICATIONS | No | Enables email notifications. Requires a mail service | `false` |
+| INVITATION_VIA_EMAIL | No | Sends the user invitations by email. Requires `ENABLE_EMAIL_NOTIFICATIONS` | `false` |
+| MAIL_TYPE | No | Mail service: `SMTP` or `SENDGRID` | `smtp` |
+| SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PWD | No | SMTP server and account | `smtp.gmail.com`, `587`, (empty), (empty) |
+| SMTP_FROM | No | SMTP from address, if different from the user | (empty) |
+| SENDGRID_API_KEY, SENDGRID_FROM_EMAIL | No | SendGrid key and sender | (empty) |
+| MAIL_RECIPIENTS | No | Comma-separated emails that receive notices such as new signups | (empty) |
+| STORAGE_TYPE | No | File storage: `MINIO` or `GCP` (Google Cloud Storage, inherited, not verified) | `MINIO` |
+| GCP_JSON, GCP_PROJECT_ID, GCP_BUCKET_NAME | No | Google Cloud Storage settings ([instructions](./GCP-setup.md)) | (empty) |
+| GOOGLE_KEY | No | Google Maps API key | (empty) |
+| GOOGLE_TRACKING_ID | No | Google Analytics tracking ID | (empty) |
+| ENABLE_SSO | No | Enables OAuth2 sign-in. Set `PUBLIC_SERVER_URL` as authorized origin and `${PUBLIC_SERVER_URL}/api/oauth2/callback/${OAUTH2_PROVIDER}` as authorized redirect URI in the provider | `false` |
+| OAUTH2_PROVIDER, OAUTH2_CLIENT_ID, OAUTH2_CLIENT_SECRET | If SSO | Provider (`google` or `microsoft`) and its client | (empty) |
+| LDAP_ENABLED | No | Enables LDAP (inherited, not verified). It needs [more variables](./dev-docs/LDAP_SETUP.md) | `false` |
+| LOGO_PATHS | No | Own logos, for example `{"dark": "dark.png", "white": "white.png"}`, in a folder named `logo` next to `docker-compose.yml` | (empty) |
+| CUSTOM_COLORS | No | Own colors, hexadecimal, for example `{"emailColors":"#00A0E3","primary":"#EE4B2B","secondary":"#6E759F","success":"#57CA22","warning":"#FFA319","error":"#FF1943","info":"#33C2FF","black":"#223354","white":"#ffffff","primaryAlt":"#000C57"}` | (empty) |
+| BRAND_CONFIG | No | Own brand, for example `{"name": "Example", "shortName": "EX", "website": "https://example.com", "mail": "contact@example.com"}` | (empty) |
+| DEMO_LINK | No | Inherited link to a demo | (empty) |
+| LICENSE_KEY | No | Inherited; not used by the fork | (empty) |
+| SPRING_PROFILES_ACTIVE | No | Spring profile of the API | Commented; `prod` by default |
+| SMTP_CONNECTION_TIMEOUT_MS, SMTP_TIMEOUT_MS, SMTP_WRITE_TIMEOUT_MS | No | Time limits of the mail server, in milliseconds | Commented; `15000`, `30000`, `30000` by default |
+| EXTERNAL_HTTP_CONNECT_TIMEOUT_MS, EXTERNAL_HTTP_READ_TIMEOUT_MS | No | Time limits of webhooks, SendGrid and push notifications, in milliseconds | Commented; `10000`, `20000` by default |
+| COMPOSE_FILE | No | Set it as in [Set up TLS](./dev-docs/Set%20up%20TLS.md) to keep HTTPS on | Commented |
 
-### Mobile app
+### Build from source
 
-You can use the [Android app](https://play.google.com/store/apps/details?id=com.atlas.cmms)
-or [iOS App](https://apps.apple.com/fr/app/atlas-cmms/id6751547284) and configure it with
-your custom backend server url: `${PUBLIC_SERVER_URL}/api`
+- `docker compose build --no-cache` builds the **local** images `fierabras/cmms-api:local` and
+  `fierabras/cmms-frontend:local` from the modified source (see [`docker-compose.yml`](./docker-compose.yml)). The
+  original `intelloop/atlas-cmms-backend` and `intelloop/atlas-cmms-frontend` images are **not** used.
+- [`api/`](api): Java 17, Spring Boot 3, Maven, Liquibase, PostgreSQL. [`frontend/`](frontend): React and TypeScript.
 
-## Getting help
+## Documentation
 
-### Docs
+Several of these documents are inherited and still name the original project.
 
-[Usage guide](https://docs.atlas-cmms.com)
+| Document | Content |
+|---|---|
+| [Differences from Atlas CMMS](./dev-docs/Differences%20from%20Atlas%20CMMS.md) | What this fork does differently, and known limitations |
+| [Backup](./dev-docs/Backup.md) | Backup and restore |
+| [Set up TLS](./dev-docs/Set%20up%20TLS.md) | HTTPS |
+| [Change the Port](./dev-docs/Change%20the%20Port.md) | Port of the web application |
+| [SuperAdmin password update guide](./dev-docs/SuperAdmin%20password%20update%20guide.md) | Platform super administrator |
+| [Disable users](./dev-docs/Disable%20users.md) | Disable users with SQL |
+| [Run SQL command](./dev-docs/Run%20SQL%20command.md) | Run SQL on the database of the stack |
+| [Fix Liquibase lock](./dev-docs/Fix%20Liquibase%20lock.md) | Release a blocked migration lock |
+| [Factory Reset](./dev-docs/Factory%20Reset.md) | Delete all the data and start again |
+| [LDAP setup](./dev-docs/LDAP_SETUP.md) | LDAP (inherited, not verified in the fork) |
+| [Configure subscription plans](./dev-docs/Configure%20subscription%20plans.md) | Prices of the plans (inherited, not verified; the fork has no plan limits) |
+| [Deletion conflicts and audit log](./dev-docs/Deletion%20conflicts%20and%20audit%20log.md) | For developers: rejected deletions and the audit log |
+| [Run tests](./dev-docs/Run%20tests.md) | For developers: backend tests |
+| [Add translation](./dev-docs/Add%20translation.md) | For developers: add a language |
+| [Spanish user guide](./dev-docs/Spanish%20user%20guide.pdf) | User guide in Spanish (inherited, describes the original project) |
 
-[Super admin docs](./dev-docs)
+## License, attribution and source offer
 
-[Join our Discord server](https://discord.gg/cHqyVRYpkA)
-
-If you still have questions after reading the docs, concerns, bug reports, etc., please file an issue in this
-repository's Issue Tracker or email [contact@atlas-cmms.com](8mailto:contact@atlas-cmms.com).
-
-## Supported languages
-
-- English
-- Spanish
-- French
-- German
-- Turkish
-- Polish
-- Portuguese (Brazil)
-- Arabic
-- Swedish
-- Italian
-- Russian
-- Dutch
-- Chinese
-- Hungarian
-- Bosnian
-- Japanese
-
-## 🏗️ **Tech Stack**
-
-- [Backend](api) with java Spring Boot
-- [Website](frontend) with React/Typescript
-- [Mobile](mobile) with React Native.
-
-## Need Professional Help?
-
-Don't want to handle the maintenance and management yourself? We offer a complete done-for-you
-service. [Please reach out to us](mailto:contact@atlas-cmms.com)
-
-## 🤝 Looking to contribute?
-
-We welcome contributions! You can help by:
-
-- ✅ Reporting bugs
-- ✅ Suggesting new features
-- ✅ Improving documentation
-- ✅ Submitting pull requests
-
-Check CONTRIBUTING.md inside each subproject for details.
-
-You can also join our [Discord server](https://discord.gg/cHqyVRYpkA)
-
-## Open source licensing info
-
-Fierabrás CMMS is distributed exclusively under the
+Fierabras CMMS is distributed exclusively under the
 [GNU Affero General Public License v3.0](./LICENSE) (AGPL-3.0-only).
-
----
-
-## Fierabrás CMMS — Fork AGPLv3
 
 This repository is a community fork of [Atlas CMMS](https://github.com/Grashjs/cmms),
-modified and distributed **exclusively** under the
-[GNU Affero General Public License v3.0](./LICENSE) (AGPL-3.0-only).
+modified and distributed **exclusively** under that license.
 
-**Date of modification:** 2026-08. **Status:** unofficial community fork, not
+**Dates of modification:** 2026-08, 2026-09 and 2026-11. **Status:** unofficial community fork, not
 affiliated with or endorsed by INTELLOOP LLC or Grashjs. See [`NOTICE.md`](./NOTICE.md).
 
 ### Licensing of the fork
@@ -225,18 +197,12 @@ exact Corresponding Source for the deployed revision:
 
 - Configure `SOURCE_CODE_URL` (public repository URL of the fork) and
   `SOURCE_REVISION` (exact commit/tag deployed) — at runtime, no rebuild needed.
-- A visible "Código fuente — AGPLv3" link is shown both on the login screen and
-  inside the authenticated app layout.
+  Keep them accurate: whoever modifies and deploys the software offers the source
+  of that modified version.
+- A visible "Código fuente — AGPLv3" link is shown on the login screen, and a
+  source code button inside the authenticated app layout.
 - A public endpoint `GET /api/source` (`/source` on the backend) returns:
   `{ "license": "AGPL-3.0-only", "sourceCodeUrl": ..., "revision": ..., "correspondingSourceUrl": ... }`.
-
-### Build & deploy (fork)
-
-- `docker compose build --no-cache` builds **local** `fierabras/cmms-api:local`
-  and `fierabras/cmms-frontend:local` images from the modified source (see
-  `docker-compose.yml`). The upstream `intelloop/atlas-cmms-backend` and
-  `intelloop/atlas-cmms-frontend` images are **not** used for the fork.
-- Set `SOURCE_CODE_URL` and `SOURCE_REVISION` to keep the source offer accurate.
 
 ### Relationship with Atlas CMMS
 
@@ -244,13 +210,6 @@ exact Corresponding Source for the deployed revision:
   to commit `44069b69`.
 - Since 2026-11-16 it evolves independently, without synchronization
   with upstream.
+- Applicable security fixes are ported or reimplemented individually.
 - Attribution and AGPLv3 obligations are retained; see
   [`NOTICE.md`](./NOTICE.md).
-
-### Upstream policy
-
-- Fierabras CMMS does not synchronize with Atlas CMMS.
-- Applicable security fixes are ported or reimplemented individually.
-- Derivation base: upstream commit `44069b69`.
-
-<img src="https://api.star-history.com/svg?repos=grashjs/cmms&type=Date"/>
