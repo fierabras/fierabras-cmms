@@ -156,12 +156,10 @@ Several of these documents are inherited and still name the original project.
 | [Set up TLS](./dev-docs/Set%20up%20TLS.md) | HTTPS |
 | [Change the Port](./dev-docs/Change%20the%20Port.md) | Port of the web application |
 | [SuperAdmin password update guide](./dev-docs/SuperAdmin%20password%20update%20guide.md) | Platform super administrator |
-| [Disable users](./dev-docs/Disable%20users.md) | Disable users with SQL |
 | [Run SQL command](./dev-docs/Run%20SQL%20command.md) | Run SQL on the database of the stack |
 | [Fix Liquibase lock](./dev-docs/Fix%20Liquibase%20lock.md) | Release a blocked migration lock |
 | [Factory Reset](./dev-docs/Factory%20Reset.md) | Delete all the data and start again |
 | [LDAP setup](./dev-docs/LDAP_SETUP.md) | LDAP (inherited, not verified in the fork) |
-| [Configure subscription plans](./dev-docs/Configure%20subscription%20plans.md) | Prices of the plans (inherited, not verified; the fork has no plan limits) |
 | [Deletion conflicts and audit log](./dev-docs/Deletion%20conflicts%20and%20audit%20log.md) | For developers: rejected deletions and the audit log |
 | [Run tests](./dev-docs/Run%20tests.md) | For developers: backend tests |
 | [Add translation](./dev-docs/Add%20translation.md) | For developers: add a language |
