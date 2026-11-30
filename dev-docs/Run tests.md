@@ -31,7 +31,8 @@ Run them from `api/`. On Windows use `mvnw.cmd` (PowerShell shown); elsewhere us
 | Integration tests, one class after another, in reverse order | add `"-Djunit.parallel=false" "-Dsurefire.runOrder=reversealphabetical"` to the integration command | 3 min 50 s |
 
 \* Windows 11, Docker Desktop with Docker Engine 29.7.2, offline (`-o`), 20/11/2026. Each time includes compilation
-and the start of the Spring contexts.
+and the start of the Spring contexts. The suite has grown since:
+on 29/11/2026 it ran 2292 tests (1032 unit, 1260 integration) in 27 min.
 
 Notes:
 
@@ -159,7 +160,7 @@ try (Fault fault = faults.failOn("part_quantity", Operation.INSERT)) {
 }
 ```
 
-Call `faults.removeAll()` in an `@AfterEach`. The error message starts with `P-00 injected fault`.
+Call `faults.removeAll()` in an `@AfterEach`. The error message contains `injected fault`.
 
 ## Troubleshooting
 

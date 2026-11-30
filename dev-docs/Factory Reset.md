@@ -1,47 +1,42 @@
+# Factory reset
 
-# 🧹 Resetting Atlas CMMS Database and MinIO Data
+How to delete all the data of an installation of Fierabras CMMS and start again with an empty database and an empty
+file storage.
 
-If you need to delete the existing PostgresSQL and MinIO data for a fresh start, follow this step-by-step guide.
+> **Warning.** This **permanently deletes** the database and the attached files. Make a [backup](Backup.md) first.
 
-> ⚠️ This will **permanently delete** all database and file storage data. Proceed with caution.
+The volumes keep inherited names: see
+[Inherited names](Differences%20from%20Atlas%20CMMS.md#10-inherited-names).
 
----
+Run the commands from the folder that holds `docker-compose.yml`.
 
-## 📁 Step 1: Stop and Remove Containers
-
-Shut down all running containers related to Atlas CMMS:
+## Step 1: Stop and remove the containers
 
 ```bash
 docker compose down
 ```
 
----
+## Step 2: Remove the volumes
 
-## 🗑️ Step 2: Remove Docker Volumes
+| Volume | Data |
+|---|---|
+| `atlas-cmms_postgres_data` | PostgreSQL |
+| `atlas-cmms_minio_data` | MinIO |
 
-Atlas CMMS uses named Docker volumes for data persistence:
-- `atlas-cmms_postgres_data` for PostgreSQL
-- `atlas-cmms_minio_data` for MinIO
-
-Delete them with:
+Check the names with `docker volume ls` and remove them:
 
 ```bash
 docker volume rm atlas-cmms_postgres_data atlas-cmms_minio_data
 ```
 
-## 🚀 Step 4: Restart Atlas CMMS
-
-Recreate containers and volumes with fresh data:
+## Step 3: Start again
 
 ```bash
 docker compose up -d
 ```
 
----
+## Result
 
-## ✅ Result
-
-You now have:
-- A fresh PostgreSQL database (`POSTGRES_DB`)
-- An empty MinIO bucket
-- Atlas CMMS services running on a clean slate
+- A new `atlas` database, with the user and the password that `.env` has now. The schema is created when the API starts.
+- A new, empty bucket (`atlas-bucket`).
+- `.env` and the folders `logo`, `config`, `certs` and `atlas_backups` are not deleted.

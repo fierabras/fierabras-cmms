@@ -1,27 +1,34 @@
-# Atlas CMMS Frontend
+# Fierabras CMMS web application
 
-This is the frontend of the web application developed with React. You can see more explanations in [Purpose.pdf](Purpose.pdf).
-We would be very happy to have new contributors join us.
-And please star the repo.
+Web application of Fierabras CMMS, developed with React and TypeScript. To install the whole system, use Docker Compose:
+see [Install and run](../README.MD#install-and-run).
 
+## Run it for development
 
-**Screenshot**:
-![](https://i.ibb.co/7tGYCtv/Screenshot-502.png)
+You need Node.js 22 and the API running ([api/README](../api/README.md)).
 
-## Usage
+1. Install the dependencies:
+   ```bash
+   npm ci
+   ```
+2. Create the configuration file and set `API_URL=http://localhost:8080` in it:
+   ```bash
+   cp .env.example .env
+   ```
+   Git ignores `.env`. `npm start` requires it: the values are written to `public/runtime-env.js`.
+3. Start:
+   ```bash
+   npm start
+   ```
+   The application opens on `http://localhost:3000`, which must be the `PUBLIC_FRONT_URL` of the API.
 
-```bash
-npm i
-set REACT_APP_API_URL=http://localhost:8080
-npm start
-```
+`npm run build` builds it for production and `npm run lint` checks the code.
 
-## Getting help
+## Other documents
 
-If you have questions, concerns, bug reports, etc, please file an issue in this repository's Issue Tracker or send an email at ibracool99@gmail.com.
+[Purpose.pdf](Purpose.pdf) is inherited and describes the original project.
 
-## Getting involved
+## Contributing
 
-You can contribute in different ways. Sending feedback on features, fixing certain bugs, implementing new features, etc.
-Instructions on _how_ to contribute can be found in [CONTRIBUTING](CONTRIBUTING.md).
-
+Questions and bug reports: [issue tracker](https://github.com/fierabras/fierabras-cmms/issues). To change the code, see
+[CONTRIBUTING](CONTRIBUTING.md).

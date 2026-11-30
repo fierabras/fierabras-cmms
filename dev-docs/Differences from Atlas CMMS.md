@@ -215,7 +215,7 @@ Some technical names and default texts come from the original project and remain
 | Database and bucket | `atlas`, `atlas-bucket` |
 | Backup script and its folder | `atlas-backup.sh`, `atlas_backups` |
 | Default brand of the server (used in emails) and contact data of the default brand | Those of the original project. `BRAND_CONFIG` replaces them |
-| API documentation, other documents of `dev-docs/` | They name the original project |
+| API documentation | It names the original project |
 
 They are technical identifiers and historical references, not a claim on the trademarks of the original project: see
 [`NOTICE.md`](../NOTICE.md).

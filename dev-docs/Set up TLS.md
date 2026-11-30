@@ -1,61 +1,64 @@
 # Set up TLS
-TLS encrypts traffic between users and Atlas CMMS, enabling secure HTTPS connections. For production deployments, configure one of the options below
-## Caddy (simplest, auto-HTTPS)
 
-Caddy automatically provisions and renews Let's Encrypt certificates.
+TLS encrypts the traffic between users and Fierabras CMMS (HTTPS). For production deployments, configure one of the
+options below. With any of them, set `PUBLIC_SERVER_URL` in `.env` to the official HTTPS address (lowercase, no final
+slash) and run `docker compose up -d`.
+
+`atlas_nginx` and `atlas-cmms_default` are the real names of the NGINX container and of the network of the stack (see
+[Inherited names](Differences%20from%20Atlas%20CMMS.md#10-inherited-names)). Only the internal network option has been
+tested in this fork; the options that use other products (Caddy, Traefik, NGINX Proxy Manager, Cloudflare Tunnel) have
+not.
+
+## Caddy (automatic HTTPS)
+
+Caddy provisions and renews Let's Encrypt certificates.
 
 **Caddyfile:**
 ```
 cmms.example.com {
-    reverse_proxy localhost:3000
+    reverse_proxy atlas_nginx:80
 }
 ```
 
-**Run:**
+**Run**, in the network of the stack:
 ```bash
 docker run -d \
   --name caddy \
+  --network atlas-cmms_default \
   -p 80:80 -p 443:443 \
   -v ./Caddyfile:/etc/caddy/Caddyfile \
   -v caddy_data:/data \
   caddy:2
 ```
 
-No further configuration needed. Certificates are managed automatically.
-
 ---
 
 ## Traefik
 
-Add labels to the `nginx` service in `docker-compose.yml` and remove
-the published port:
+Connect Traefik to the network of the stack, add these labels to the `nginx` service in `docker-compose.yml` and remove
+its `ports` section (Traefik handles inbound traffic). Leave the rest of the service as it is:
 
 ```yaml
   nginx:
-    image: nginx:1.27-alpine
-    container_name: atlas_nginx
-    depends_on:
-      - frontend
-      - api
-      - minio
-    volumes:
-      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.atlas.rule=Host(`cmms.example.com`)"
-      - "traefik.http.routers.atlas.tls.certresolver=letsencrypt"
-      - "traefik.http.routers.atlas.entrypoints=websecure"
-      - "traefik.http.services.atlas.loadbalancer.server.port=80"
+      - "traefik.http.routers.cmms.rule=Host(`cmms.example.com`)"
+      - "traefik.http.routers.cmms.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.cmms.entrypoints=websecure"
+      - "traefik.http.services.cmms.loadbalancer.server.port=80"
 ```
 
-Remove the `ports` section from the nginx service — Traefik handles
-inbound traffic.
+`letsencrypt` and `websecure` are the names of the certificate resolver and of the entry point in the configuration of
+Traefik.
 
 ---
 
 ## NGINX Proxy Manager (GUI)
 
-1. Deploy NGINX Proxy Manager alongside Atlas CMMS.
+1. Deploy NGINX Proxy Manager and connect its container to the network of the stack:
+   ```bash
+   docker network connect atlas-cmms_default <proxy-manager-container>
+   ```
 2. In the admin UI, add a new proxy host:
    - Domain: `cmms.example.com`
    - Forward Hostname / IP: `atlas_nginx`
@@ -70,60 +73,54 @@ inbound traffic.
 No open inbound ports needed. The tunnel connects outbound to Cloudflare's
 edge.
 
-1. Install `cloudflared` on your host.
-2. Create a tunnel:
+1. Install `cloudflared` on your host and sign in with `cloudflared tunnel login`.
+2. Create a tunnel and its DNS record:
    ```bash
-   cloudflared tunnel create atlas-cmms
+   cloudflared tunnel create cmms
+   cloudflared tunnel route dns cmms cmms.example.com
    ```
-3. Add a DNS record pointing `cmms.example.com` to the tunnel.
-4. Create a config file `config.yml`:
+3. Create a config file `config.yml`:
    ```yaml
    tunnel: <tunnel-id>
-   credentials-file: /root/.cloudflared/<tunnel-id>.json
+   credentials-file: /etc/cloudflared/<tunnel-id>.json
 
    ingress:
      - hostname: cmms.example.com
        service: http://atlas_nginx:80
      - service: http_status:404
    ```
-5. Run the tunnel:
+4. Run the tunnel in the network of the stack. The user of the container must be able to read both files:
    ```bash
    docker run -d \
      --name cloudflared \
-     --network <atlas-network> \
+     --network atlas-cmms_default \
      -v ./config.yml:/etc/cloudflared/config.yml:ro \
-     -v /root/.cloudflared:/root/.cloudflared:ro \
-     cloudflared tunnel --config /etc/cloudflared/config.yml run
+     -v ~/.cloudflared/<tunnel-id>.json:/etc/cloudflared/<tunnel-id>.json:ro \
+     cloudflare/cloudflared:latest tunnel --no-autoupdate --config /etc/cloudflared/config.yml run
    ```
 
-Cloudflare handles TLS at the edge. Set `PUBLIC_SERVER_URL=https://cmms.example.com`.
+Cloudflare handles TLS at the edge.
 
 ---
 
-## Certbot (manual TLS in nginx)
+## Certificate of a certificate authority, in the NGINX of the stack
 
-Mount your certificates and uncomment the HTTPS server block in `nginx.conf`:
+Use the HTTPS configuration of the repository (`docker-compose.tls.yml` and `nginx-tls.conf`) with your certificate, for
+example one issued by Certbot:
 
-```bash
-mkdir -p certs
-# place fullchain.pem and privkey.pem in ./certs
-```
+1. From the folder that holds `docker-compose.yml`, copy the full chain and the private key with the names that
+   `nginx-tls.conf` uses:
+   ```bash
+   mkdir -p certs
+   cp /etc/letsencrypt/live/cmms.example.com/fullchain.pem certs/cmms.crt
+   cp /etc/letsencrypt/live/cmms.example.com/privkey.pem certs/cmms.key
+   ```
+2. Continue with steps 3 and 4 of the next section.
 
-In `docker-compose.yml`, add the cert volume to the nginx service:
+After each renewal, copy both files again and run `docker compose restart nginx`.
 
-```yaml
-  nginx:
-    volumes:
-      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
-      - ./certs:/etc/nginx/certs:ro
-    ports:
-      - "443:443"
-```
-
-Then uncomment the `server` block at the bottom of `nginx.conf` and set
-`server_name` to your domain.
-
-For automatic renewal, add a certbot container or cron job.
+Do not use the HTTPS block that is commented at the bottom of `nginx.conf`: it lacks the WebSocket headers of `/api/`
+and the `Host` header that the downloads of `/storage/` need.
 
 ---
 
@@ -146,8 +143,8 @@ existing nginx container terminates TLS; HTTP redirects to HTTPS.
    PUBLIC_SERVER_URL=https://cmms-server
    COMPOSE_FILE=docker-compose.yml:docker-compose.tls.yml
    ```
-   Without the `COMPOSE_FILE` line, a plain `docker compose up -d` goes back to HTTP without any warning. The ports 80
-   and 443 of the server must be free.
+   On Windows, the separator of `COMPOSE_FILE` is `;`. Without the `COMPOSE_FILE` line, a plain `docker compose up -d`
+   goes back to HTTP without any warning. The ports 80 and 443 of the server must be free.
 4. Start: `docker compose up -d`.
 5. Install `certs/cmms.crt` (only the `.crt`) as a trusted root on each client computer. On Windows, for the current
    user (not yet tested with a browser on a client computer):
@@ -160,5 +157,5 @@ To renew it, or if the server changes its name or IP address: move the old files
 `PUBLIC_SERVER_URL` and run `docker compose up -d`.
 
 To go back to HTTP: remove the `COMPOSE_FILE` line, set `PUBLIC_SERVER_URL` to its HTTP value (with the port 3000) and
-run `docker compose up -d`. Over plain HTTP, the exports and the imports only work through `localhost`: the browser
-offers `crypto.randomUUID` only on HTTPS or `localhost`.
+run `docker compose up -d`. Over plain HTTP, the exports and the imports work when users enter through the address of
+`PUBLIC_SERVER_URL`. From any other address there are no live notifications, exports or imports, as with HTTPS.
