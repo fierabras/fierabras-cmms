@@ -147,7 +147,9 @@ They are set in `.env`; [`.env.example`](.env.example) lists them.
 
 ## Documentation
 
-Several of these documents are inherited and still name the original project.
+The guides for [LDAP](./dev-docs/LDAP_SETUP.md) and [Google Cloud Storage](./GCP-setup.md) are inherited and have not been verified in the
+fork. The commands of the guides keep inherited technical names: see
+[Inherited names](./dev-docs/Differences%20from%20Atlas%20CMMS.md#10-inherited-names).
 
 | Document | Content |
 |---|---|
