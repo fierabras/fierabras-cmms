@@ -15,6 +15,7 @@ import { getUrgentWorkOrdersCount } from '../../../../slices/workOrder';
 import { useDispatch, useSelector } from '../../../../store';
 import { getPendingRequestsCount } from '../../../../slices/request';
 import { PermissionEntity } from '../../../../models/owns/role';
+import { canManageSettings } from '../../../../utils/roles';
 
 const MenuWrapper = styled(Box)(
   ({ theme }) => `
@@ -276,7 +277,9 @@ function SidebarMenu() {
             const sectionClone = { ...section };
             sectionClone.items = sectionClone.items.filter((item) => {
               const hasPermission = item.permission
-                ? hasViewPermission(item.permission)
+                ? item.permission === PermissionEntity.SETTINGS
+                  ? canManageSettings(user.role)
+                  : hasViewPermission(item.permission)
                 : true;
               const featured = item.planFeature
                 ? hasFeature(item.planFeature)
