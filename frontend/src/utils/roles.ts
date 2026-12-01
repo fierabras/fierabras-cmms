@@ -69,16 +69,26 @@ export const holdsPermission = (
   entity: PermissionEntity
 ): boolean => owner?.[root]?.includes(entity) ?? false;
 
+/**
+ * Access to the settings screens (RF-07): the role needs both view and edit on settings. View alone lets its users
+ * accept and reject requests, without opening the settings.
+ */
+export const canManageSettings = (role: Role): boolean =>
+  holdsPermission(role, 'viewPermissions', PermissionEntity.SETTINGS) &&
+  holdsPermission(role, 'editOtherPermissions', PermissionEntity.SETTINGS);
+
 const allPermissionEntities = Object.values(PermissionEntity);
 
 const viewPermissionsExcluded = [PermissionEntity.SETTINGS];
 const editOtherPermissionsExcluded = [
   PermissionEntity.PEOPLE_AND_TEAMS,
-  PermissionEntity.CATEGORIES
+  PermissionEntity.CATEGORIES,
+  PermissionEntity.SETTINGS
 ];
 const createPermissionsExcluded = [
   PermissionEntity.PEOPLE_AND_TEAMS,
-  PermissionEntity.CATEGORIES
+  PermissionEntity.CATEGORIES,
+  PermissionEntity.SETTINGS
 ];
 const deleteOtherPermissionsExcluded = [
   PermissionEntity.WORK_ORDERS,
@@ -91,9 +101,10 @@ const deleteOtherPermissionsExcluded = [
   PermissionEntity.VENDORS_AND_CUSTOMERS,
   PermissionEntity.CATEGORIES,
   PermissionEntity.FILES,
-  PermissionEntity.PEOPLE_AND_TEAMS
+  PermissionEntity.PEOPLE_AND_TEAMS,
+  PermissionEntity.SETTINGS
 ];
-const viewOtherPermissionsExcluded = [];
+const viewOtherPermissionsExcluded = [PermissionEntity.SETTINGS];
 
 export const defaultPermissions: Record<PermissionRoot, PermissionEntity[]> = {
   viewPermissions: allPermissionEntities.filter(

@@ -4,7 +4,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import MultipleTabsLayout from '../components/MultipleTabsLayout';
 import { TitleContext } from '../../../contexts/TitleContext';
 import useAuth from '../../../hooks/useAuth';
-import { PermissionEntity } from '../../../models/owns/role';
+import { canManageSettings } from '../../../utils/roles';
 import PermissionErrorMessage from '../components/PermissionErrorMessage';
 
 function SettingsLayout() {
@@ -38,7 +38,7 @@ function SettingsLayout() {
     setTitle(t('settings'));
   }, []);
 
-  return user.role.viewPermissions.includes(PermissionEntity.SETTINGS) ? (
+  return canManageSettings(user.role) ? (
     <MultipleTabsLayout
       basePath="/app/settings"
       tabs={tabs}
