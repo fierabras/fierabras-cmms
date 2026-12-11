@@ -93,6 +93,9 @@ The database schema is created and updated when the API starts. To update an ins
 [backup](./dev-docs/Backup.md), get the new source (`git pull`) and repeat step 3. For HTTPS, see
 [Set up TLS](./dev-docs/Set%20up%20TLS.md).
 
+For a production server, use the standard procedure of [Deploy and update](./dev-docs/Deploy%20and%20update.md): fixed
+folders, a backup before each update and a script that runs and verifies every step.
+
 > **Inherited names.** The commands and the Docker resources keep technical names of the original project: the
 > Compose project `atlas-cmms`, the containers `atlas_db`, `atlas-cmms-backend`, `atlas-cmms-frontend`, `atlas_minio`
 > and `atlas_nginx`, the volumes `atlas-cmms_postgres_data` and `atlas-cmms_minio_data`, and the script
@@ -154,6 +157,7 @@ fork. The commands of the guides keep inherited technical names: see
 | Document | Content |
 |---|---|
 | [Differences from Atlas CMMS](./dev-docs/Differences%20from%20Atlas%20CMMS.md) | What this fork does differently, and known limitations |
+| [Deploy and update](./dev-docs/Deploy%20and%20update.md) | Standard installation and update on a Debian or Ubuntu server |
 | [Backup](./dev-docs/Backup.md) | Backup and restore |
 | [Set up TLS](./dev-docs/Set%20up%20TLS.md) | HTTPS |
 | [Change the Port](./dev-docs/Change%20the%20Port.md) | Port of the web application |
